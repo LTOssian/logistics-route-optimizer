@@ -16,7 +16,8 @@ TEST_EXPECTED = $(BUILD)/test_expected
 TEST_DISTANCE_MATRIX = $(BUILD)/test_distance_matrix
 TEST_POINTS   = $(BUILD)/test_points
 TEST_ASTAR    = $(BUILD)/test_astar
-TEST_BINS     = $(TEST_GRAPH) $(TEST_DIJKSTRA) $(TEST_HEAP) $(TEST_RNG) $(TEST_ORACLE) $(TEST_EXPECTED) $(TEST_DISTANCE_MATRIX) $(TEST_POINTS) $(TEST_ASTAR)
+TEST_TSP      = $(BUILD)/test_tsp
+TEST_BINS     = $(TEST_GRAPH) $(TEST_DIJKSTRA) $(TEST_HEAP) $(TEST_RNG) $(TEST_ORACLE) $(TEST_EXPECTED) $(TEST_DISTANCE_MATRIX) $(TEST_POINTS) $(TEST_ASTAR) $(TEST_TSP)
 
 all: $(LRO) $(TEST_BINS)
 
@@ -53,6 +54,9 @@ $(TEST_POINTS): src/graph.c src/points.c src/rng.c tests/test_points.c src/graph
 $(TEST_ASTAR): $(LIB_SRC) src/rng.c tests/test_astar.c $(LIB_HDR) src/rng.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -o $@ $(LIB_SRC) src/rng.c tests/test_astar.c $(LDLIBS)
 
+$(TEST_TSP): src/tsp.c tests/test_tsp.c src/tsp.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -o $@ src/tsp.c tests/test_tsp.c $(LDLIBS)
+
 test: $(LRO) $(TEST_BINS)
 	./$(TEST_GRAPH)
 	./$(TEST_DIJKSTRA)
@@ -63,6 +67,7 @@ test: $(LRO) $(TEST_BINS)
 	./$(TEST_DISTANCE_MATRIX)
 	./$(TEST_POINTS)
 	./$(TEST_ASTAR)
+	./$(TEST_TSP)
 	./$(LRO) path data/toy/toy1.csv 0 4 | grep -q "distance = 7.00"
 	./$(LRO) path data/toy/toy1.csv 0 4 --astar data/toy/toy1_nodes.csv | grep -q "distance = 7.00"
 	@echo "=> test CLI : OK"
