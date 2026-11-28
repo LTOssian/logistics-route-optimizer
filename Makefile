@@ -24,8 +24,11 @@ all: $(LRO) $(TEST_BINS)
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(LRO): src/main.c $(LIB_SRC) src/rng.c $(LIB_HDR) src/rng.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc -o $@ src/main.c $(LIB_SRC) src/rng.c $(LDLIBS)
+LRO_SRC  = src/distance_matrix.c src/points.c src/rng.c src/tsp.c
+LRO_HDR  = src/distance_matrix.h src/points.h src/rng.h src/tsp.h
+
+$(LRO): src/main.c $(LIB_SRC) $(LRO_SRC) $(LIB_HDR) $(LRO_HDR) | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -o $@ src/main.c $(LIB_SRC) $(LRO_SRC) $(LDLIBS)
 
 $(TEST_GRAPH): src/graph.c tests/test_graph.c src/graph.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -o $@ src/graph.c tests/test_graph.c
@@ -70,6 +73,7 @@ test: $(LRO) $(TEST_BINS)
 	./$(TEST_TSP)
 	./$(LRO) path data/toy/toy1.csv 0 4 | grep -q "distance = 7.00"
 	./$(LRO) path data/toy/toy1.csv 0 4 --astar data/toy/toy1_nodes.csv | grep -q "distance = 7.00"
+	./$(LRO) tsp data/osm/lyon_500 --points 8 --seed 42 | grep -q "optimum"
 	@echo "=> test CLI : OK"
 
 clean:
