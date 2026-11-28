@@ -108,9 +108,70 @@ static void test_random(void) {
   expect_true("2-opt <= NN", two_opt_better);
 }
 
+/* Toutes les distances égales : les gains sont nuls, 2-opt doit s'arrêter
+ * tout de suite au lieu de boucler. */
+static void test_equal_distances(void) {
+  printf("test_equal_distances\n");
+  int n = 10;
+  double d[100];
+  for (int i = 0; i < n; i++)
+    for (int j = 0; j < n; j++)
+      d[i * n + j] = (i == j) ? 0.0 : 1.0;
+
+  int *tour = tsp_nearest_neighbor(d, n);
+  expect_true("NN non NULL", tour != NULL);
+  if (tour == NULL)
+    return;
+  expect_true("2-opt termine sans echange", tsp_two_opt(d, n, tour) == 0);
+  expect_true("longueur = 10", tsp_tour_length(d, n, tour) == 10.0);
+  expect_true("Held-Karp = 10", tsp_held_karp(d, n) == 10.0);
+  free(tour);
+}
+
+/* Mêmes entrées, même tournée : pas d'aléatoire caché. */
+static void test_deterministic(void) {
+  printf("test_deterministic\n");
+  Rng rng;
+  rng_seed(&rng, 7);
+  double *d = random_matrix(12, &rng);
+  int *a = tsp_nearest_neighbor(d, 12);
+  int *b = tsp_nearest_neighbor(d, 12);
+  int same = (d != NULL && a != NULL && b != NULL);
+  if (same) {
+    tsp_two_opt(d, 12, a);
+    tsp_two_opt(d, 12, b);
+    for (int i = 0; i < 12; i++)
+      if (a[i] != b[i])
+        same = 0;
+  }
+  expect_true("deux appels -> meme tournee", same);
+  free(a);
+  free(b);
+  free(d);
+}
+
+static void test_invalid(void) {
+  printf("test_invalid\n");
+  double one = 0.0;
+  int tour1[] = {0};
+  expect_true("NN sur NULL -> NULL", tsp_nearest_neighbor(NULL, 3) == NULL);
+  expect_true("NN n = 0 -> NULL", tsp_nearest_neighbor(&one, 0) == NULL);
+  expect_true("1 point : longueur 0", tsp_tour_length(&one, 1, tour1) == 0.0);
+  expect_true("1 point : Held-Karp 0", tsp_held_karp(&one, 1) == 0.0);
+  expect_true("Held-Karp n = 16 -> -1", tsp_held_karp(&one, 16) == -1.0);
+  expect_true("2-opt sur NULL -> -1", tsp_two_opt(NULL, 3, tour1) == -1);
+  int bad[] = {0, 2, 2};
+  expect_true("tournee avec doublon refusee", !tsp_tour_is_valid(3, bad));
+  int not_depot[] = {1, 0, 2};
+  expect_true("tournee hors depot refusee", !tsp_tour_is_valid(3, not_depot));
+}
+
 int main(void) {
   test_square();
   test_random();
+  test_equal_distances();
+  test_deterministic();
+  test_invalid();
 
   printf("=> %d checks, %d erreurs\n", check_count, error_count);
   return error_count == 0 ? 0 : 1;
