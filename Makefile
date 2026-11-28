@@ -54,9 +54,9 @@ $(TEST_POINTS): src/graph.c src/points.c src/rng.c tests/test_points.c src/graph
 $(TEST_ASTAR): $(LIB_SRC) src/rng.c tests/test_astar.c $(LIB_HDR) src/rng.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -o $@ $(LIB_SRC) src/rng.c tests/test_astar.c $(LDLIBS)
 
-$(TEST_TSP): src/tsp.c tests/test_tsp.c src/tsp.h | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc -o $@ src/tsp.c tests/test_tsp.c $(LDLIBS)
-
+$(TEST_TSP): src/tsp.c src/rng.c tests/test_tsp.c src/tsp.h src/rng.h | $(BUILD)
+	$(CC) $(CFLAGS) -Isrc -o $@ src/tsp.c src/rng.c tests/test_tsp.c $(LDLIBS)
+	
 test: $(LRO) $(TEST_BINS)
 	./$(TEST_GRAPH)
 	./$(TEST_DIJKSTRA)
