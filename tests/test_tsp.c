@@ -54,6 +54,38 @@ static void test_tsplib_square(void) {
   distance_matrix_free(m);
 }
 
+/* berlin52 (TSPLIB) : 52 points, optimum publié 7542 (page TSP-BEST de
+ * TSPLIB). Trop gros pour Held-Karp : on vérifie qu'on reste au-dessus de
+ * l'optimum, et on affiche l'écart. */
+#define BERLIN52_OPTIMUM 7542.0
+
+static void test_berlin52(void) {
+  printf("test_berlin52\n");
+  DistanceMatrix *m = tsplib_load_euc2d("data/tsplib/berlin52.tsp");
+  expect_true("berlin52.tsp charge", m != NULL);
+  if (m == NULL)
+    return;
+  expect_true("52 points", m->size == 52);
+  // points 1 (565, 575) et 2 (25, 185) : racine(540² + 390²) = 666,1 -> 666
+  expect_true("d(1, 2) = 666", m->data[0 * 52 + 1] == 666.0);
+
+  int *tour = tsp_nearest_neighbor(m->data, 52);
+  expect_true("NN non NULL", tour != NULL);
+  if (tour != NULL) {
+    double nn = tsp_tour_length(m->data, 52, tour);
+    tsp_two_opt(m->data, 52, tour);
+    double improved = tsp_tour_length(m->data, 52, tour);
+    printf("  NN = %.0f (ecart %.2f %%), NN + 2-opt = %.0f (ecart %.2f %%)\n",
+           nn, 100.0 * (nn - BERLIN52_OPTIMUM) / BERLIN52_OPTIMUM, improved,
+           100.0 * (improved - BERLIN52_OPTIMUM) / BERLIN52_OPTIMUM);
+    expect_true("tournee valide", tsp_tour_is_valid(52, tour));
+    expect_true("NN + 2-opt >= optimum publie", improved >= BERLIN52_OPTIMUM);
+    expect_true("2-opt <= NN", improved <= nn);
+    free(tour);
+  }
+  distance_matrix_free(m);
+}
+
 /* Matrice symétrique de points tirés au hasard dans un carré de 1 km. */
 static double *random_matrix(int n, Rng *rng) {
   double *x = malloc(sizeof(double) * (size_t)n);
@@ -186,6 +218,7 @@ static void test_invalid(void) {
 int main(void) {
   test_square();
   test_tsplib_square();
+  test_berlin52();
   test_random();
   test_equal_distances();
   test_deterministic();
