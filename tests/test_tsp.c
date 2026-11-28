@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "tsplib.h"
 
 static int check_count = 0;
 static int error_count = 0;
@@ -36,6 +37,21 @@ static void test_square(void) {
   expect_true("apres 2-opt : 40", tsp_tour_length(SQUARE, 4, crossed) == 40.0);
   expect_true("tournee toujours valide", tsp_tour_is_valid(4, crossed));
   expect_true("Held-Karp = 40", tsp_held_karp(SQUARE, 4) == 40.0);
+}
+
+/* Le même carré, lu depuis un fichier TSPLIB : le lecteur doit retrouver
+ * les distances arrondies (diagonale 14,14 -> 14) et l'optimum 40. */
+static void test_tsplib_square(void) {
+  printf("test_tsplib_square\n");
+  DistanceMatrix *m = tsplib_load_euc2d("tests/fixtures/square4.tsp");
+  expect_true("square4.tsp charge", m != NULL);
+  if (m == NULL)
+    return;
+  expect_true("4 points", m->size == 4);
+  expect_true("diagonale arrondie a 14", m->data[0 * 4 + 1] == 14.0);
+  expect_true("cote = 10", m->data[0 * 4 + 2] == 10.0);
+  expect_true("Held-Karp = 40", tsp_held_karp(m->data, 4) == 40.0);
+  distance_matrix_free(m);
 }
 
 /* Matrice symétrique de points tirés au hasard dans un carré de 1 km. */
@@ -164,10 +180,12 @@ static void test_invalid(void) {
   expect_true("tournee avec doublon refusee", !tsp_tour_is_valid(3, bad));
   int not_depot[] = {1, 0, 2};
   expect_true("tournee hors depot refusee", !tsp_tour_is_valid(3, not_depot));
+  expect_true("fichier absent -> NULL", tsplib_load_euc2d("absent.tsp") == NULL);
 }
 
 int main(void) {
   test_square();
+  test_tsplib_square();
   test_random();
   test_equal_distances();
   test_deterministic();
