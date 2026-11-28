@@ -1,5 +1,6 @@
 #include "tsp.h"
 #include <stdlib.h>
+#include <math.h>   
 
 double tsp_tour_length(const double *d, int n, const int *tour) {
   if (d == NULL || tour == NULL || n < 1)
@@ -104,4 +105,50 @@ int tsp_two_opt(const double *d, int n, int *tour) {
     }
   }
   return exchanges;
+}
+
+double tsp_held_karp(const double *d, int n) {
+  if (d == NULL || n < 1 || n > TSP_HELD_KARP_MAX)
+    return -1.0;
+  if (n == 1)
+    return 0.0;
+
+  int m = n - 1;
+  size_t subsets = (size_t)1 << m;
+  double *cost = malloc(sizeof(double) * subsets * (size_t)m);
+  if (cost == NULL)
+    return -1.0;
+
+  for (size_t i = 0; i < subsets * (size_t)m; i++)
+    cost[i] = INFINITY;
+  for (int k = 0; k < m; k++)
+    cost[((size_t)1 << k) * (size_t)m + (size_t)k] = d[0 * n + (k + 1)];
+
+  for (size_t mask = 1; mask < subsets; mask++) {
+    for (int k = 0; k < m; k++) {
+      double here = cost[mask * (size_t)m + (size_t)k];
+      if (!(mask & ((size_t)1 << k)) || isinf(here))
+        continue;
+      for (int next = 0; next < m; next++) {
+        if (mask & ((size_t)1 << next))
+          continue;
+        size_t bigger = mask | ((size_t)1 << next);
+        double candidate = here + d[(k + 1) * n + (next + 1)];
+        if (candidate < cost[bigger * (size_t)m + (size_t)next])
+          cost[bigger * (size_t)m + (size_t)next] = candidate;
+      }
+    }
+  }
+
+  // On ferme la tournée : retour au dépôt depuis le dernier client.
+  size_t full = subsets - 1;
+  double best = INFINITY;
+  for (int k = 0; k < m; k++) {
+    double candidate = cost[full * (size_t)m + (size_t)k] + d[(k + 1) * n + 0];
+    if (candidate < best)
+      best = candidate;
+  }
+
+  free(cost);
+  return best;
 }

@@ -19,6 +19,8 @@
  * pourraient faire boucler 2-opt.
  */
 #define TSP_EPSILON 1e-9
+/** Nombre maximal de points accepté par tsp_held_karp(). */
+#define TSP_HELD_KARP_MAX 15
 
 /**
  * @brief Longueur d'une tournée fermée (retour au point de départ compris).
@@ -66,5 +68,19 @@ int *tsp_nearest_neighbor(const double *d, int n);
  * @return le nombre d'échanges acceptés, ou -1 si un paramètre est invalide.
  */
 int tsp_two_opt(const double *d, int n, int *tour);
+
+/**
+ * @brief Longueur de la tournée optimale (Held-Karp).
+ *
+ * Programmation dynamique sur les sous-ensembles de clients, codés en bits.
+ * Temps O(n² · 2^n), mémoire O(n · 2^n), donc limité à
+ * `TSP_HELD_KARP_MAX` points.
+ *
+ * @param d matrice n x n à plat.
+ * @param n nombre de points (1 <= n <= TSP_HELD_KARP_MAX).
+ * @return la longueur optimale, ou -1 si n est hors limites ou si une
+ *         allocation échoue.
+ */
+double tsp_held_karp(const double *d, int n);
 
 #endif
