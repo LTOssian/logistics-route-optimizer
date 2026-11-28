@@ -63,3 +63,45 @@ int *tsp_nearest_neighbor(const double *d, int n) {
   free(visited);
   return tour;
 }
+
+static void reverse_segment(int *tour, int from, int to) {
+  while (from < to) {
+    int tmp = tour[from];
+    tour[from] = tour[to];
+    tour[to] = tmp;
+    from++;
+    to--;
+  }
+}
+
+int tsp_two_opt(const double *d, int n, int *tour) {
+  if (d == NULL || tour == NULL || n < 1)
+    return -1;
+  if (n < 4)
+    return 0;
+
+  double length = tsp_tour_length(d, n, tour);
+  int exchanges = 0;
+  int improved = 1;
+
+  while (improved) {
+    improved = 0;
+    for (int i = 0; i < n - 2; i++) {
+      int last = (i == 0) ? n - 2 : n - 1;
+      for (int j = i + 2; j <= last; j++) {
+        int a = tour[i];
+        int b = tour[i + 1];
+        int c = tour[j];
+        int e = tour[(j + 1) % n];
+        double gain = d[a * n + b] + d[c * n + e] - d[a * n + c] - d[b * n + e];
+        if (gain > TSP_EPSILON * length) {
+          reverse_segment(tour, i + 1, j);
+          length -= gain;
+          exchanges++;
+          improved = 1;
+        }
+      }
+    }
+  }
+  return exchanges;
+}

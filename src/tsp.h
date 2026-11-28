@@ -11,6 +11,15 @@
  * commence par 0, et on revient à 0 à la fin.
  */
 
+ /**
+ * @brief Seuil relatif d'amélioration de 2-opt.
+ *
+ * Un échange n'est accepté que si son gain dépasse `TSP_EPSILON` multiplié par
+ * la longueur de la tournée. Sans ce seuil, des gains de l'ordre de l'arrondi
+ * pourraient faire boucler 2-opt.
+ */
+#define TSP_EPSILON 1e-9
+
 /**
  * @brief Longueur d'une tournée fermée (retour au point de départ compris).
  *
@@ -41,5 +50,21 @@ int tsp_tour_is_valid(int n, const int *tour);
  *         d'erreur. À libérer avec free().
  */
 int *tsp_nearest_neighbor(const double *d, int n);
+
+/**
+ * @brief Améliore une tournée avec 2-opt, en first-improvement.
+ *
+ * Pour deux arêtes (a, b) et (c, e) de la tournée, on les remplace par
+ * (a, c) et (b, e) en inversant le segment b..c, si le gain dépasse
+ * `TSP_EPSILON` multiplié par la longueur. On recommence jusqu'à une passe sans
+ * échange accepté (minimum local). Suppose une matrice symétrique.
+ * Le dépôt reste en tour[0].
+ *
+ * @param d matrice n x n à plat, symétrique.
+ * @param n nombre de points.
+ * @param tour tournée valide, modifiée sur place.
+ * @return le nombre d'échanges acceptés, ou -1 si un paramètre est invalide.
+ */
+int tsp_two_opt(const double *d, int n, int *tour);
 
 #endif
