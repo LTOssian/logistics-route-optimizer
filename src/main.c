@@ -11,7 +11,6 @@
 
 #include <errno.h>
 #include <limits.h>
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -73,6 +72,15 @@ static void export_nodes(FILE *file, const char *layer, const int *nodes,
                          int count) {
   for (int i = 0; i < count; i++)
     fprintf(file, "%s,%d,%d\n", layer, i, nodes[i]);
+}
+
+/* fclose signale aussi les erreurs d'écriture (disque plein, par exemple) */
+static int export_close(FILE *file, const char *path) {
+  if (ferror(file) | fclose(file)) {
+    fprintf(stderr, "erreur : écriture de '%s' incomplète\n", path);
+    return 0;
+  }
+  return 1;
 }
 
 /* lro path <graphe.csv> <source> <cible> [--astar <nodes.csv>] */
@@ -155,17 +163,18 @@ static int cmd_path(int argc, char **argv) {
     }
     printf("\n");
 
-    /* « atteints » : nœuds dont la distance est connue, c'est la zone
-     * explorée (un peu plus large que les nœuds traités) */
+    /* « traites » : les nœuds comptés par « nœuds traités », la zone
+     * explorée par l'algorithme */
     FILE *file = (export_path != NULL) ? export_open(export_path) : NULL;
     if (export_path != NULL && file == NULL)
       code = 1;
     if (file != NULL) {
       for (int node = 0, k = 0; node < graph->node_count; node++)
-        if (!isinf(result->distances[node]))
-          fprintf(file, "atteints,%d,%d\n", k++, node);
+        if (result->closed[node])
+          fprintf(file, "traites,%d,%d\n", k++, node);
       export_nodes(file, "chemin", path, length);
-      fclose(file);
+      if (!export_close(file, export_path))
+        code = 1;
     }
   }
 
@@ -232,6 +241,7 @@ static int cmd_tsp(int argc, char **argv) {
   int *points = NULL;
   DistanceMatrix *matrix = NULL;
   int *tour = NULL;
+  int *nn_nodes = NULL;
 
   int depot = nearest_node(graph, DEPOT_LAT, DEPOT_LON);
   points = pick_points(graph->node_count, depot, client_count, (uint64_t)seed);
@@ -257,22 +267,12 @@ static int cmd_tsp(int argc, char **argv) {
          client_count, seed);
   printf("matrice = %.3f ms\n", matrix_ms);
   printf("plus proche voisin = %.2f m (%.3f ms)\n", nn, nn_ms);
-
-  /* tournées exportées en nœuds du graphe : NN avant que 2-opt ne la modifie */
-  FILE *file = (export_path != NULL) ? export_open(export_path) : NULL;
-  if (export_path != NULL && file == NULL)
+  /* 2-opt modifie la tournée : on garde NN, en nœuds du graphe, pour l'export */
+  nn_nodes = malloc(sizeof(int) * (size_t)n);
+  if (nn_nodes == NULL)
     goto done;
-  int *nodes = (file != NULL) ? malloc(sizeof(int) * (size_t)n) : NULL;
-  if (file != NULL) {
-    if (nodes == NULL) {
-      fclose(file);
-      goto done;
-    }
-    export_nodes(file, "clients", matrix->nodes, n);
-    for (int i = 0; i < n; i++)
-      nodes[i] = matrix->nodes[tour[i]];
-    export_nodes(file, "nn", nodes, n);
-  }
+  for (int i = 0; i < n; i++)
+    nn_nodes[i] = matrix->nodes[tour[i]];
   start = now_ms();
   int exchanges = tsp_two_opt(matrix->data, n, tour);
   double opt_ms = now_ms() - start;
@@ -288,16 +288,25 @@ static int cmd_tsp(int argc, char **argv) {
              optimum, 100.0 * (improved - optimum) / optimum, hk_ms);
   }
   print_tour(matrix, tour);
-  if (file != NULL) {
-    for (int i = 0; i < n; i++)
-      nodes[i] = matrix->nodes[tour[i]];
-    export_nodes(file, "2opt", nodes, n);
-    fclose(file);
-    free(nodes);
-  }
   status = 0;
 
+  if (export_path != NULL) {
+    FILE *file = export_open(export_path);
+    if (file == NULL) {
+      status = 1;
+      goto done;
+    }
+    export_nodes(file, "clients", matrix->nodes, n);
+    export_nodes(file, "nn", nn_nodes, n);
+    for (int i = 0; i < n; i++)
+      nn_nodes[i] = matrix->nodes[tour[i]]; /* réutilisé pour 2-opt */
+    export_nodes(file, "2opt", nn_nodes, n);
+    if (!export_close(file, export_path))
+      status = 1;
+  }
+
 done:
+  free(nn_nodes);
   free(tour);
   distance_matrix_free(matrix);
   free(points);
@@ -446,7 +455,8 @@ static int cmd_cvrp(int argc, char **argv) {
                 matrix->nodes[route->clients[k]]);
       fprintf(file, "%s,%d,%d\n", layer, route->count + 1, matrix->nodes[0]);
     }
-    fclose(file);
+    if (!export_close(file, export_path))
+      code = 1;
   }
 
 done:
