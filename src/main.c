@@ -110,11 +110,6 @@ static int cmd_path(int argc, char **argv) {
   return code;
 }
 
-/* Centre de l'extraction OSM (place Bellecour) : le dépôt est le nœud le
- * plus proche. */
-#define DEPOT_LAT 45.7578
-#define DEPOT_LON 4.832
-
 static void print_tour(const DistanceMatrix *matrix, const int *tour) {
   printf("tournee =");
   for (int i = 0; i < matrix->size; i++)

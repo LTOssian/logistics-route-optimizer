@@ -26,8 +26,6 @@
 #define REPEATS 5
 #define SEED 42
 #define PAIRS 100
-#define DEPOT_LAT 45.7578
-#define DEPOT_LON 4.832
 #define BERLIN52_OPTIMUM 7542.0 /* voir data/tsplib/README.md */
 #define A_N32_K5_OPTIMUM 784.0  /* voir data/cvrplib/README.md */
 #define RESULTS "benchmarks/results/"
