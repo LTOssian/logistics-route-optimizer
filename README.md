@@ -68,6 +68,15 @@ docker compose run --rm dev ./build/lro path data/toy/toy1.csv 0 4
 docker compose run --rm dev ./build/lro path data/toy/toy1.csv 0 4 --astar data/toy/toy1_nodes.csv
 ```
 
+## Démo
+
+```sh
+./demo.sh                 # pause avant chaque étape
+DEMO_PAUSE=0 ./demo.sh    # d'une traite, pour la vidéo de secours
+```
+
+Quatre étapes : plus court chemin Bellecour → gare Part-Dieu avec Dijkstra puis A\*, tournée de 12 clients avec l'optimum exact, tournées de 30 clients avec des véhicules de capacité 60. Tout passe par l'image Docker ; si `docker compose` ne marche pas sur le poste, `LRO_RUN="docker run --rm -v $PWD:/work -w /work lro-dev:2" ./demo.sh`.
+
 ## Benchmarks
 
 ```sh
