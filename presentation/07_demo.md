@@ -12,27 +12,27 @@ L'outil fonctionne de bout en bout sur la vraie carte de Lyon, en quelques milli
 
 ## Script (à répéter tel quel)
 
-Terminal ouvert à la racine du dépôt, police grande. Tout passe par Docker : le binaire est un exécutable Linux, et la même image garantit les mêmes points tirés avec la graine 42 que dans les benchmarks. Lancer `docker compose run --rm dev make` avant la soutenance.
+Terminal ouvert à la racine du dépôt, police grande. Tout passe par `./demo.sh` (sur `main`), qui lance chaque commande dans l'image Docker et fait une pause avant chaque étape. Le binaire est un exécutable Linux, et la même image garantit les mêmes points tirés avec la graine 42 que dans les benchmarks.
 
 ```sh
-# 1. Plus court chemin : Dijkstra puis A*, même distance, moins de nœuds explorés
-docker compose run --rm dev ./build/lro path data/osm/lyon_2000 <source> <cible> --algo dijkstra
-docker compose run --rm dev ./build/lro path data/osm/lyon_2000 <source> <cible> --algo astar
-
-# 2. Tournée d'un véhicule : NN puis 2-opt
-docker compose run --rm dev ./build/lro tsp data/osm/lyon_2000 --points 20 --seed 42
-
-# 3. Plusieurs véhicules
-docker compose run --rm dev ./build/lro cvrp data/osm/lyon_2000 --points 30 --capacity 60 --seed 42
+./demo.sh                 # Entrée pour passer à l'étape suivante
+DEMO_PAUSE=0 ./demo.sh    # d'une traite, pour enregistrer la vidéo de secours
 ```
 
-Ces commandes vont dans `demo.sh`. Choisir `<source>` et `<cible>` à l'avance, éloignés l'un de l'autre, pour que l'écart Dijkstra / A\* soit visible. Les noter ici : `À CHOISIR`.
+Les quatre étapes :
 
-Sortie attendue de chaque commande : distance totale, temps, nœuds explorés (path), nombre de véhicules (cvrp). Si on a le temps, ouvrir l'image de la tournée générée par `scripts/plot_route.py`.
+| Étape | Commande | Sortie attendue |
+|---|---|---|
+| 1 | `lro path data/osm/lyon_4000/edges.csv 285 5135` | Bellecour → gare Part-Dieu : 2 453,35 m, 1 588 nœuds traités |
+| 2 | même requête avec `--astar data/osm/lyon_4000/nodes.csv` | même distance, 272 nœuds traités |
+| 3 | `lro tsp data/osm/lyon_2000 --points 12 --seed 42` | NN 22 138 m, 2-opt 17 799 m, optimum 17 203 m (écart 3,5 %) |
+| 4 | `lro cvrp data/osm/lyon_2000 --points 30 --capacity 60 --seed 42` | C&W 33 957 m, Or-opt 33 611 m, 4 véhicules |
+
+Les nœuds 285 et 5135 sont les plus proches de la place Bellecour et de la gare Part-Dieu dans `lyon_4000`. Les temps affichés sont une seule mesure : ils changent un peu d'une exécution à l'autre (quelques dixièmes de milliseconde pour le chemin, quelques millisecondes pour la matrice). Les chiffres des diapos viennent des benchmarks, pas de la démo.
 
 ## Ce qu'on dit pendant la démo
 
-> Je lance Dijkstra entre ces deux points : `X` mètres, `Y` nœuds explorés. Même requête avec A\* : même distance, mais `Z` nœuds seulement. Maintenant 20 livraisons : le plus proche voisin donne `A` mètres, après 2-opt `B`. Et avec des camions de capacité 60 : `K` tournées.
+> De Bellecour à la gare Part-Dieu, Dijkstra trouve 2 453 mètres et traite environ 1 600 nœuds. Même requête avec A\* : même distance, mais moins de 300 nœuds, six fois moins. Maintenant 12 livraisons : le plus proche voisin fait 22 km, le 2-opt descend à 17,8 km, et l'optimum exact est à 17,2 km, soit 3,5 % d'écart. Et 30 livraisons avec des camions de capacité 60 : 4 tournées. Le calcul de la matrice prend quelques millisecondes, les tournées quelques dizaines de microsecondes.
 
 ## Plan B
 
@@ -44,6 +44,6 @@ Sortie attendue de chaque commande : distance totale, temps, nœuds explorés (p
 
 - [ ] Données `data/osm/lyon_2000` présentes (versionnées, jamais régénérées après le gel du code).
 - [ ] `docker compose run --rm dev sh -c 'make clean && make'` sans warning.
-- [ ] Commandes dans l'historique du terminal ou dans un fichier `demo.sh`.
+- [ ] `./demo.sh` testé sur le poste de démo (`DEMO_PAUSE=0 ./demo.sh` en une fois).
 - [ ] Vidéo du plan B testée.
 - [ ] Pas besoin d'internet pendant la démo : l'image Docker est déjà construite.
