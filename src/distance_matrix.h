@@ -46,7 +46,7 @@ typedef struct DistanceMatrix {
  *         une allocation échoue. Un point inatteignable donne INFINITY.
  *         La matrice est rendue exactement symétrique : pour i < j,
  *         d[i][j] = d[j][i] = min des deux valeurs calculées (les deux
- *         Dijkstra peuvent différer d'environ 1e-9 par arrondi).
+ *         Dijkstra peuvent différer d'environ 1e-12 m par arrondi).
  * @note À libérer avec distance_matrix_free().
  */
 DistanceMatrix *distance_matrix_compute(const Graph *graph, const int *nodes,
