@@ -31,9 +31,14 @@
 #define BERLIN52_OPTIMUM 7542.0 /* voir data/tsplib/README.md */
 #define A_N32_K5_OPTIMUM 784.0  /* voir data/cvrplib/README.md */
 #define RESULTS "benchmarks/results/"
+/* Un appel de TSP ou de CVRP dure parfois moins d'une microseconde, alors que
+ * l'horloge avance par pas d'environ 40 ns sous Docker sur Mac : chaque
+ * répétition enchaîne les appels pendant au moins MIN_MS, puis divise. */
+#define MIN_MS 1.0
 
 static const int RADII[] = {500, 1000, 2000, 4000};
 #define RADIUS_COUNT 4
+#define COUNT(array) ((int)(sizeof(array) / sizeof((array)[0])))
 
 static double now_ms(void) {
   struct timespec t;
@@ -166,7 +171,9 @@ static void bench_matrix(void) {
   FILE *csv = open_csv("b2_matrice.csv", "R,clients,temps_ms");
   Graph *graph = load_lyon(4000);
   int depot = nearest_node(graph, DEPOT_LAT, DEPOT_LON);
-  for (int k = 0; k < 6; k++) {
+  /* échauffement : la première matrice après le chargement est plus lente */
+  distance_matrix_free(lyon_matrix(graph, SIZES[0], SEED));
+  for (int k = 0; k < COUNT(SIZES); k++) {
     int *points = pick_points(graph->node_count, depot, SIZES[k], SEED);
     if (points == NULL)
       fail("tirage des points impossible");
@@ -191,45 +198,53 @@ static void bench_matrix(void) {
 /* B3 : TSP */
 
 /* Mesure NN puis 2-opt sur une matrice, et écrit une ligne par méthode.
- * optimum <= 0 : pas de référence, l'écart n'est pas écrit. */
+ * Temps en microsecondes. optimum <= 0 : pas de référence, pas d'écart. */
 static void tsp_rows(FILE *csv, const char *instance, const double *d, int n,
                      double optimum) {
+  int *tour = tsp_nearest_neighbor(d, n); /* sert aussi d'échauffement */
+  int *work = malloc(sizeof(int) * (size_t)n);
+  if (tour == NULL || work == NULL)
+    fail("plus proche voisin impossible");
+
   double nn_times[REPEATS];
   double opt_times[REPEATS];
-  int *tour = NULL;
   for (int r = 0; r < REPEATS; r++) {
-    free(tour);
+    int calls = 0;
     double start = now_ms();
-    tour = tsp_nearest_neighbor(d, n);
-    nn_times[r] = now_ms() - start;
-    if (tour == NULL)
-      fail("plus proche voisin impossible");
+    do {
+      free(tsp_nearest_neighbor(d, n));
+      calls++;
+    } while (now_ms() - start < MIN_MS);
+    nn_times[r] = (now_ms() - start) / calls;
+
+    /* 2-opt modifie la tournée : chaque appel repart de la tournée NN, et
+     * la copie n'est pas chronométrée */
+    double spent = 0.0;
+    calls = 0;
+    do {
+      memcpy(work, tour, sizeof(int) * (size_t)n);
+      double t0 = now_ms();
+      tsp_two_opt(d, n, work);
+      spent += now_ms() - t0;
+      calls++;
+    } while (spent < MIN_MS);
+    opt_times[r] = spent / calls;
   }
   double nn_length = tsp_tour_length(d, n, tour);
-
-  int *work = malloc(sizeof(int) * (size_t)n);
-  if (work == NULL)
-    fail("memoire");
-  for (int r = 0; r < REPEATS; r++) {
-    memcpy(work, tour, sizeof(int) * (size_t)n);
-    double start = now_ms();
-    tsp_two_opt(d, n, work);
-    opt_times[r] = now_ms() - start;
-  }
   double opt_length = tsp_tour_length(d, n, work);
   if (!tsp_tour_is_valid(n, work))
     fail("tournee 2-opt invalide");
 
-  double nn_ms = median(nn_times, REPEATS);
-  double opt_ms = median(opt_times, REPEATS);
+  double nn_us = 1000.0 * median(nn_times, REPEATS);
+  double opt_us = 1000.0 * median(opt_times, REPEATS);
   const char *names[2] = {"nn", "nn_2opt"};
   double lengths[2] = {nn_length, opt_length};
-  double times[2] = {nn_ms, nn_ms + opt_ms}; /* 2-opt part de la tournée NN */
+  double times[2] = {nn_us, nn_us + opt_us}; /* 2-opt part de la tournée NN */
   for (int m = 0; m < 2; m++) {
     fprintf(csv, "%s,%d,%s,%.2f,", instance, n - 1, names[m], lengths[m]);
     if (optimum > 0.0)
       fprintf(csv, "%.2f", 100.0 * (lengths[m] - optimum) / optimum);
-    fprintf(csv, ",%.4f\n", times[m]);
+    fprintf(csv, ",%.3f\n", times[m]);
   }
   free(work);
   free(tour);
@@ -237,7 +252,7 @@ static void tsp_rows(FILE *csv, const char *instance, const double *d, int n,
 
 static void bench_tsp(void) {
   FILE *csv = open_csv("b3_tsp.csv",
-                       "instance,clients,methode,longueur,ecart_pct,temps_ms");
+                       "instance,clients,methode,longueur,ecart_pct,temps_us");
 
   DistanceMatrix *berlin = tsplib_load_euc2d("data/tsplib/berlin52.tsp");
   if (berlin == NULL)
@@ -260,8 +275,8 @@ static void bench_tsp(void) {
     char name[32];
     snprintf(name, sizeof name, "lyon_2000_graine_%d", seed);
     tsp_rows(csv, name, m->data, m->size, optimum);
-    fprintf(csv, "%s,%d,held_karp,%.2f,0.00,%.4f\n", name, m->size - 1,
-            optimum, median(times, REPEATS));
+    fprintf(csv, "%s,%d,held_karp,%.2f,0.00,%.3f\n", name, m->size - 1,
+            optimum, 1000.0 * median(times, REPEATS));
     distance_matrix_free(m);
   }
   graph_free(graph);
@@ -269,7 +284,7 @@ static void bench_tsp(void) {
   /* grandes instances : pas d'optimum connu, on compare NN et 2-opt */
   graph = load_lyon(4000);
   static const int SIZES[] = {20, 50, 100, 200};
-  for (int k = 0; k < 4; k++) {
+  for (int k = 0; k < COUNT(SIZES); k++) {
     DistanceMatrix *m = lyon_matrix(graph, SIZES[k], SEED);
     tsp_rows(csv, "lyon_4000", m->data, m->size, 0.0);
     distance_matrix_free(m);
@@ -281,52 +296,66 @@ static void bench_tsp(void) {
 
 /* B4 : CVRP */
 
+/* Mesure C&W puis Or-opt, temps en microsecondes. */
 static void cvrp_rows(FILE *csv, const char *instance,
                       const DistanceMatrix *matrix, const int *demand,
                       int capacity, double optimum) {
+  VrpSolution *solution = vrp_clarke_wright(matrix, demand, capacity);
+  if (solution == NULL) /* sert aussi d'échauffement */
+    fail("Clarke & Wright impossible");
+  double cw_distance = vrp_total_distance(matrix, solution);
+  int cw_vehicles = solution->route_count;
+
   double cw_times[REPEATS];
   double or_times[REPEATS];
-  double cw_distance = 0.0;
-  int cw_vehicles = 0;
-  VrpSolution *solution = NULL;
   for (int r = 0; r < REPEATS; r++) {
-    vrp_solution_free(solution);
+    int calls = 0;
     double start = now_ms();
-    solution = vrp_clarke_wright(matrix, demand, capacity);
-    cw_times[r] = now_ms() - start;
-    if (solution == NULL)
-      fail("Clarke & Wright impossible");
-    cw_distance = vrp_total_distance(matrix, solution);
-    cw_vehicles = solution->route_count;
+    do {
+      vrp_solution_free(vrp_clarke_wright(matrix, demand, capacity));
+      calls++;
+    } while (now_ms() - start < MIN_MS);
+    cw_times[r] = (now_ms() - start) / calls;
 
-    /* Or-opt modifie la solution : chaque mesure repart de C&W */
-    start = now_ms();
-    if (!vrp_or_opt(matrix, demand, capacity, solution))
-      fail("Or-opt impossible");
-    or_times[r] = now_ms() - start;
+    /* Or-opt modifie la solution : chaque appel repart d'une solution C&W
+     * neuve, construite hors chronométrage */
+    double spent = 0.0;
+    calls = 0;
+    do {
+      vrp_solution_free(solution);
+      solution = vrp_clarke_wright(matrix, demand, capacity);
+      if (solution == NULL)
+        fail("Clarke & Wright impossible");
+      double t0 = now_ms();
+      if (!vrp_or_opt(matrix, demand, capacity, solution))
+        fail("Or-opt impossible");
+      spent += now_ms() - t0;
+      calls++;
+    } while (spent < MIN_MS);
+    or_times[r] = spent / calls;
   }
   if (!vrp_check(matrix, demand, capacity, solution))
     fail("solution CVRP invalide");
 
-  double cw_ms = median(cw_times, REPEATS);
-  double or_ms = median(or_times, REPEATS);
+  double cw_us = 1000.0 * median(cw_times, REPEATS);
+  double or_us = 1000.0 * median(or_times, REPEATS);
   const char *names[2] = {"clarke_wright", "cw_oropt"};
   double distances[2] = {cw_distance, vrp_total_distance(matrix, solution)};
   int vehicles[2] = {cw_vehicles, solution->route_count};
-  double times[2] = {cw_ms, cw_ms + or_ms};
+  double times[2] = {cw_us, cw_us + or_us};
   for (int m = 0; m < 2; m++) {
     fprintf(csv, "%s,%d,%d,%s,%.2f,%d,", instance, matrix->size - 1, capacity,
             names[m], distances[m], vehicles[m]);
     if (optimum > 0.0)
       fprintf(csv, "%.2f", 100.0 * (distances[m] - optimum) / optimum);
-    fprintf(csv, ",%.4f\n", times[m]);
+    fprintf(csv, ",%.3f\n", times[m]);
   }
   vrp_solution_free(solution);
 }
 
 static void bench_cvrp(void) {
   FILE *csv = open_csv("b4_cvrp.csv", "instance,clients,capacite,methode,"
-                                      "distance,vehicules,ecart_pct,temps_ms");
+                                      "distance,vehicules,ecart_pct,temps_us");
 
   CvrpInstance *instance = cvrplib_load("data/cvrplib/A-n32-k5.vrp");
   if (instance == NULL)
@@ -337,7 +366,7 @@ static void bench_cvrp(void) {
 
   Graph *graph = load_lyon(4000);
   static const int SIZES[] = {20, 50, 100, 200};
-  for (int k = 0; k < 4; k++) {
+  for (int k = 0; k < COUNT(SIZES); k++) {
     DistanceMatrix *m = lyon_matrix(graph, SIZES[k], SEED);
     /* graine + 1, comme lro cvrp : demandes indépendantes des points */
     int *demand = vrp_make_demands(SIZES[k], SEED + 1);
