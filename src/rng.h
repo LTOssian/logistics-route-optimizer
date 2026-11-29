@@ -19,7 +19,7 @@ typedef struct Rng {
  */
 void rng_seed(Rng *rng, uint64_t seed);
 
-/** @brief Tire un entier 64 bits. */
+/** @brief Tire un entier 64 bits (0 si `rng` est NULL). */
 uint64_t rng_next(Rng *rng);
 
 /**
@@ -28,7 +28,7 @@ uint64_t rng_next(Rng *rng);
  */
 int rng_int(Rng *rng, int bound);
 
-/** @brief Tire un réel dans [0, 1). */
+/** @brief Tire un réel dans [0, 1) (0 si `rng` est NULL). */
 double rng_double(Rng *rng);
 
 #endif

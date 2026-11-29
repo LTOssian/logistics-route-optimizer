@@ -177,6 +177,8 @@ static void test_rng_invalid(void) {
   rng_seed(NULL, 1);
   expect_int("rng_seed(NULL) sans crash", 1, 1);
   expect_int("rng_int(NULL, 10) -> 0", rng_int(NULL, 10), 0);
+  expect_int("rng_next(NULL) -> 0", rng_next(NULL) == 0, 1);
+  expect_int("rng_double(NULL) -> 0", rng_double(NULL) == 0.0, 1);
 
   print_suite_result("test_rng_invalid");
 }
