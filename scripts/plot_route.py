@@ -1,7 +1,7 @@
 """Trace sur la carte ce que lro exporte avec --export.
 
 Chaque --panel donne un fichier d'export, les couches à tracer et un titre.
-Les titres peuvent contenir {atteints} (nombre de nœuds atteints) et
+Les titres peuvent contenir {traites} (nombre de nœuds traités) et
 {longueur} (longueur en km des tournées tracées). Plusieurs panneaux sont mis
 côte à côte, avec la même emprise.
 
@@ -53,16 +53,26 @@ def load_export(path):
     return {name: [n for _, n in sorted(rows)] for name, rows in layers.items()}
 
 
-def wanted(layers, spec):
-    """« clients,tournee_* » : couches demandées, dans l'ordre des tournées."""
+def wanted(layers, spec, path):
+    """« clients,tournee_* » : couches demandées, dans l'ordre des tournées.
+    Une couche absente arrête le script : sinon la figure serait fausse."""
     names = []
     for part in spec.split(","):
         if part.endswith("*"):
-            names += sorted((n for n in layers if n.startswith(part[:-1])),
-                            key=lambda n: int(n.rsplit("_", 1)[1]))
-        elif part in layers:
-            names.append(part)
+            found = sorted((n for n in layers if n.startswith(part[:-1])),
+                           key=lambda n: int(n.rsplit("_", 1)[1]))
+        else:
+            found = [part] if part in layers else []
+        if not found:
+            raise SystemExit(f"erreur : couche « {part} » absente de {path} "
+                             f"(couches : {', '.join(sorted(layers))})")
+        names += found
     return names
+
+
+def number(value):
+    """1713 -> « 1 713 », comme dans le texte."""
+    return f"{value:,}".replace(",", " ")
 
 
 def road(graph, a, b):
@@ -80,14 +90,16 @@ def draw_panel(ax, coords, graph, layers, names, title, extent):
     ax.add_collection(LineCollection(segments, colors=ROADS, linewidths=0.5,
                                      zorder=1))
     total_km = 0.0
-    route_colors = iter(SERIES)  # ordre fixe de la palette
+    route_index = 0  # couleurs des tournées : ordre fixe de la palette
     for name in names:
         nodes = layers[name]
-        if name == "atteints":
+        if name == "traites":
             xs, ys = zip(*(coords[n] for n in nodes))
             ax.scatter(xs, ys, s=4, color=SERIES[0], alpha=0.5, linewidths=0,
-                       zorder=2, label=f"nœuds atteints ({len(nodes)})")
+                       zorder=2, label=f"nœuds traités ({number(len(nodes))})")
         elif name == "clients":
+            if len(nodes) < 2:
+                raise SystemExit("erreur : la couche clients ne contient que le dépôt")
             xs, ys = zip(*(coords[n] for n in nodes[1:]))
             ax.scatter(xs, ys, s=36, color=TEXT, edgecolors=SURFACE,
                        linewidths=1.5, zorder=5, label="clients")
@@ -105,15 +117,20 @@ def draw_panel(ax, coords, graph, layers, names, title, extent):
                     path += road(graph, a, b)[1:]
                 total_km += tour_length_km(graph, stops)
                 multi = name.startswith("tournee_")
-                color = next(route_colors) if multi else SERIES[1]
+                color = SERIES[route_index % len(SERIES)] if multi else SERIES[1]
+                route_index += multi
                 label = f"tournée {name.rsplit('_', 1)[1]}" if multi else "tournée"
             xs, ys = zip(*(coords[n] for n in path))
             ax.plot(xs, ys, color=color, linewidth=2.2, solid_capstyle="round",
                     zorder=4, label=label)
-    reached = len(layers.get("atteints", []))
-    ax.set_title(title.format(atteints=f"{reached:,}".replace(",", " "),
-                              longueur=f"{total_km:.1f}".replace(".", ",")),
-                 color=TEXT, fontsize=13)
+    treated = len(layers.get("traites", []))
+    try:
+        text = title.format(traites=number(treated),
+                            longueur=f"{total_km:.1f}".replace(".", ","))
+    except KeyError as error:
+        raise SystemExit(f"erreur : {error} inconnu dans le titre "
+                         "(possibles : {traites}, {longueur})")
+    ax.set_title(text, color=TEXT, fontsize=13)
     (x0, x1), (y0, y1) = extent
     ax.set_xlim(x0, x1)
     ax.set_ylim(y0, y1)
@@ -152,7 +169,11 @@ def main():
     panels = []
     for path, spec, title in args.panel:
         layers = load_export(path)
-        panels.append((layers, wanted(layers, spec), title))
+        unknown = {n for nodes in layers.values() for n in nodes} - coords.keys()
+        if unknown:
+            raise SystemExit(f"erreur : {path} contient des nœuds absents de "
+                             f"{args.graph} : export fait sur un autre graphe ?")
+        panels.append((layers, wanted(layers, spec, path), title))
     extent = extent_of(coords, [(layers, names) for layers, names, _ in panels])
 
     fig, axes = plt.subplots(1, len(panels), figsize=(6.4 * len(panels), 6.4),
@@ -163,7 +184,7 @@ def main():
         draw_panel(ax, coords, graph, layers, names, title, extent)
     fig.tight_layout()
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-    fig.savefig(args.out, dpi=150)
+    fig.savefig(args.out, dpi=120)
     print(f"figure dans {args.out}")
 
 
