@@ -24,20 +24,22 @@
  * @struct Route
  * @brief Une tournée : dépôt -> clients -> dépôt (le dépôt n'est pas stocké).
  */
-typedef struct Route {
-  int *clients;  /**< indices de matrice, dans l'ordre de visite. */
-  int count;     /**< nombre de clients. */
-  int allocated; /**< taille allouée de `clients`. */
-  int load;      /**< somme des demandes de la tournée. */
+typedef struct Route
+{
+    int *clients;  /**< indices de matrice, dans l'ordre de visite. */
+    int count;     /**< nombre de clients. */
+    int allocated; /**< taille allouée de `clients`. */
+    int load;      /**< somme des demandes de la tournée. */
 } Route;
 
 /**
  * @struct VrpSolution
  * @brief Un ensemble de tournées qui servent chaque client une fois.
  */
-typedef struct VrpSolution {
-  int route_count; /**< nombre de tournées. */
-  Route *routes;   /**< tableau de `route_count` tournées. */
+typedef struct VrpSolution
+{
+    int route_count; /**< nombre de tournées. */
+    Route *routes;   /**< tableau de `route_count` tournées. */
 } VrpSolution;
 
 /**
@@ -72,5 +74,24 @@ int vrp_check(const DistanceMatrix *matrix, const int *demand, int capacity,
  * @param solution solution à libérer (NULL accepté).
  */
 void vrp_solution_free(VrpSolution *solution);
+
+/**
+ * @brief Construit les tournées par l'heuristique des économies.
+ *
+ * Chaque client part seul dans sa tournée. On trie les économies
+ * d(0,i) + d(0,j) - d(i,j) par ordre décroissant, puis on fusionne les
+ * tournées de i et de j quand i et j en sont des extrémités et que la
+ * capacité le permet. Complexité O(N^2 log N).
+ *
+ * @param matrix matrice de distances, dépôt en 0, sans valeur infinie.
+ * @param demand demandes, une par indice de la matrice.
+ * @param capacity capacité d'un véhicule (>= 1).
+ * @return la solution, ou NULL si un paramètre est invalide, si une demande
+ *         dépasse la capacité, si la matrice contient une valeur non finie
+ *         ou si une allocation échoue.
+ * @note À libérer avec vrp_solution_free().
+ */
+VrpSolution *vrp_clarke_wright(const DistanceMatrix *matrix, const int *demand,
+                               int capacity);
 
 #endif
