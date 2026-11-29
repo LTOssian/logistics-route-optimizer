@@ -1,3 +1,6 @@
+/* clock_gettime n'est déclarée en -std=c11 qu'avec cette macro */
+#define _POSIX_C_SOURCE 199309L
+
 #include "astar.h"
 #include "dijkstra.h"
 #include "distance_matrix.h"
@@ -11,6 +14,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+
+/* Temps écoulé en millisecondes (une seule mesure : c'est un ordre de grandeur
+ * pour la démo ; les mesures rigoureuses sont dans benchmarks/). */
+static double now_ms(void) {
+  struct timespec t;
+  clock_gettime(CLOCK_MONOTONIC, &t);
+  return t.tv_sec * 1e3 + t.tv_nsec / 1e6;
+}
 
 static void usage(void) {
   printf("usage : lro <commande> ...\n");
@@ -77,9 +89,11 @@ static int cmd_path(int argc, char **argv) {
     return 1;
   }
 
+  double start = now_ms();
   DijkstraResult *result = (nodes_path != NULL)
                                ? astar(graph, source, target)
                                : dijkstra_query(graph, source, target);
+  double elapsed = now_ms() - start;
   if (result == NULL) {
     fprintf(stderr, "erreur : le calcul a echoue\n");
     graph_free(graph);
@@ -93,8 +107,9 @@ static int cmd_path(int argc, char **argv) {
     printf("pas de chemin de %d vers %d\n", source, target);
     code = 1;
   } else {
-    printf("distance = %.2f\n", result->distances[target]);
+    printf("distance = %.2f m\n", result->distances[target]);
     printf("settled = %d\n", result->settled_count);
+    printf("temps = %.3f ms\n", elapsed);
     printf("chemin = ");
     for (int i = 0; i < length; i++) {
       if (i > 0)
@@ -173,9 +188,13 @@ static int cmd_tsp(int argc, char **argv) {
     fprintf(stderr, "erreur : --points doit etre < %d\n", graph->node_count);
     goto done;
   }
+  double start = now_ms();
   matrix = distance_matrix_compute(graph, points, client_count + 1);
+  double matrix_ms = now_ms() - start;
+  start = now_ms();
   tour = (matrix != NULL) ? tsp_nearest_neighbor(matrix->data, matrix->size)
                           : NULL;
+  double nn_ms = now_ms() - start;
   if (tour == NULL) {
     fprintf(stderr, "erreur : calcul impossible (memoire)\n");
     goto done;
@@ -185,15 +204,21 @@ static int cmd_tsp(int argc, char **argv) {
   double nn = tsp_tour_length(matrix->data, n, tour);
   printf("points = %d (depot %d + %d clients), graine = %d\n", n, depot,
          client_count, seed);
-  printf("plus proche voisin = %.2f m\n", nn);
+  printf("matrice = %.3f ms\n", matrix_ms);
+  printf("plus proche voisin = %.2f m (%.3f ms)\n", nn, nn_ms);
+  start = now_ms();
   int exchanges = tsp_two_opt(matrix->data, n, tour);
+  double opt_ms = now_ms() - start;
   double improved = tsp_tour_length(matrix->data, n, tour);
-  printf("2-opt = %.2f m (%d echanges)\n", improved, exchanges);
+  printf("2-opt = %.2f m, %d echanges (%.3f ms)\n", improved, exchanges,
+         opt_ms);
   if (n <= TSP_HELD_KARP_MAX) {
+    start = now_ms();
     double optimum = tsp_held_karp(matrix->data, n);
+    double hk_ms = now_ms() - start;
     if (optimum > 0.0)
-      printf("optimum (Held-Karp) = %.2f m, ecart = %.2f %%\n", optimum,
-             100.0 * (improved - optimum) / optimum);
+      printf("optimum (Held-Karp) = %.2f m, ecart = %.2f %% (%.3f ms)\n",
+             optimum, 100.0 * (improved - optimum) / optimum, hk_ms);
   }
   print_tour(matrix, tour);
   status = 0;
@@ -207,9 +232,9 @@ done:
 }
 
 static void print_total(const char *name, const DistanceMatrix *matrix,
-                        const VrpSolution *solution) {
-  printf("%s : distance = %.2f m, vehicules = %d\n", name,
-         vrp_total_distance(matrix, solution), solution->route_count);
+                        const VrpSolution *solution, double ms) {
+  printf("%s : distance = %.2f m, vehicules = %d (%.3f ms)\n", name,
+         vrp_total_distance(matrix, solution), solution->route_count, ms);
 }
 
 static void print_routes(const DistanceMatrix *matrix,
@@ -299,12 +324,16 @@ static int cmd_cvrp(int argc, char **argv) {
     fprintf(stderr, "erreur : tirage des points impossible\n");
     goto done;
   }
+  double start = now_ms();
   matrix = distance_matrix_compute(graph, picked, points + 1);
+  double matrix_ms = now_ms() - start;
   if (matrix == NULL) {
     fprintf(stderr, "erreur : calcul de la matrice impossible\n");
     goto done;
   }
+  start = now_ms();
   solution = vrp_clarke_wright(matrix, demand, capacity);
+  double cw_ms = now_ms() - start;
   if (solution == NULL) {
     fprintf(stderr,
             "erreur : Clarke & Wright a echoue (point inatteignable ou memoire)\n");
@@ -313,12 +342,14 @@ static int cmd_cvrp(int argc, char **argv) {
 
   printf("clients = %d, capacite = %d, graine = %d, depot = %d\n", points,
          capacity, seed, depot);
-  print_total("clarke_wright", matrix, solution);
+  printf("matrice = %.3f ms\n", matrix_ms);
+  print_total("clarke_wright", matrix, solution, cw_ms);
+  start = now_ms();
   if (!vrp_or_opt(matrix, demand, capacity, solution)) {
     fprintf(stderr, "erreur : Or-opt a echoue\n");
     goto done;
   }
-  print_total("or_opt", matrix, solution);
+  print_total("or_opt", matrix, solution, now_ms() - start);
   print_routes(matrix, solution);
   code = 0;
 
