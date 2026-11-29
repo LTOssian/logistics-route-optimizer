@@ -378,6 +378,64 @@ static void test_or_opt_random(void)
     expect_true("100 instances : 0 defaut", errors == 0);
 }
 
+/* Matrices où les gains nuls ou minuscules sont partout : l'Or-opt doit
+ * quand même s'arrêter. Si le test ne rend pas la main, le seuil est faux. */
+static void test_or_opt_terminates(void)
+{
+    printf("test_or_opt_terminates\n");
+
+    /* toutes les distances valent 10 : toutes les économies sont égales */
+    DistanceMatrix *equal = new_matrix(21);
+    for (int i = 0; i < 21; i++)
+        for (int j = 0; j < 21; j++)
+            equal->data[i * 21 + j] = (i == j) ? 0.0 : 10.0;
+    int *demand = vrp_make_demands(20, 7);
+    expect_true("distances toutes egales", check_instance(equal, demand, 30) == 0);
+    free(demand);
+    distance_matrix_free(equal);
+
+    /* distances égales à 1e-12 près : des gains de l'ordre de l'arrondi */
+    DistanceMatrix *noisy = new_matrix(21);
+    for (int i = 0; i < 21; i++)
+        for (int j = 0; j < 21; j++)
+            noisy->data[i * 21 + j] = (i == j) ? 0.0 : 10.0 + 1e-12 * ((i + j) % 5);
+    demand = vrp_make_demands(20, 8);
+    expect_true("distances egales a 1e-12 pres",
+                check_instance(noisy, demand, 30) == 0);
+    free(demand);
+    distance_matrix_free(noisy);
+
+    /* toutes les distances nulles : aucune économie, aucun gain */
+    DistanceMatrix *zero = new_matrix(11);
+    demand = vrp_make_demands(10, 9);
+    expect_true("distances toutes nulles", check_instance(zero, demand, 30) == 0);
+    free(demand);
+    distance_matrix_free(zero);
+
+    /* grille 7 x 7, dépôt au centre : beaucoup d'égalités exactes */
+    double xs[49];
+    double ys[49];
+    xs[0] = 3.0;
+    ys[0] = 3.0;
+    int count = 1;
+    for (int gx = 0; gx < 7; gx++)
+    {
+        for (int gy = 0; gy < 7; gy++)
+        {
+            if (gx == 3 && gy == 3)
+                continue;
+            xs[count] = gx;
+            ys[count] = gy;
+            count++;
+        }
+    }
+    DistanceMatrix *grid = matrix_from_points(xs, ys, 49);
+    demand = vrp_make_demands(48, 42);
+    expect_true("grille 7 x 7", check_instance(grid, demand, 25) == 0);
+    free(demand);
+    distance_matrix_free(grid);
+}
+
 int main(void)
 {
     test_demands();
@@ -389,6 +447,7 @@ int main(void)
     test_clarke_wright_invalid();
     test_or_opt_toy();
     test_or_opt_random();
+    test_or_opt_terminates();
 
     printf("=> %d checks, %d erreurs\n", check_count, error_count);
     return error_count == 0 ? 0 : 1;
