@@ -21,7 +21,7 @@ static void usage(void) {
 }
 
 /* strtol et pas atoi : atoi renvoie 0 pour "abc" et 4 pour "4x", sans erreur. */
-static int parse_node(const char *text, int *out) {
+static int parse_int(const char *text, int *out) {
   char *end;
   errno = 0;
   long value = strtol(text, &end, 10);
@@ -50,7 +50,7 @@ static int cmd_path(int argc, char **argv) {
 
   int source;
   int target;
-  if (!parse_node(argv[3], &source) || !parse_node(argv[4], &target)) {
+  if (!parse_int(argv[3], &source) || !parse_int(argv[4], &target)) {
     fprintf(stderr, "erreur : source et cible doivent etre des entiers\n");
     return 1;
   }
@@ -128,13 +128,13 @@ static int cmd_tsp(int argc, char **argv) {
   }
   int client_count;
   int seed = 42;
-  if (strcmp(argv[3], "--points") != 0 || !parse_node(argv[4], &client_count) ||
+  if (strcmp(argv[3], "--points") != 0 || !parse_int(argv[4], &client_count) ||
       client_count < 1) {
     fprintf(stderr, "erreur : --points attend un entier >= 1\n");
     return 1;
   }
   if (argc == 7 && (strcmp(argv[5], "--seed") != 0 ||
-                    !parse_node(argv[6], &seed) || seed < 0)) {
+                    !parse_int(argv[6], &seed) || seed < 0)) {
     fprintf(stderr, "erreur : --seed attend un entier >= 0\n");
     return 1;
   }
