@@ -15,7 +15,7 @@ BELLECOUR=285 # nœud le plus proche de la place Bellecour (dépôt), lyon_4000
 PART_DIEU=5135 # nœud le plus proche de la gare Part-Dieu, lyon_4000
 
 if ! command -v docker >/dev/null 2>&1; then
-  echo "erreur : docker introuvable, lancer la video de secours" >&2
+  echo "erreur : docker introuvable, lancer la vidéo de secours" >&2
   exit 1
 fi
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
@@ -31,24 +31,24 @@ step() {
   shift
   printf '\n== %s\n$ lro %s\n' "$title" "$*"
   if [ "${DEMO_PAUSE:-1}" = 1 ]; then
-    printf '(Entree) '
+    printf '(Entrée) '
     read -r _ || true
   fi
   # pas de pipe : un échec de lro doit arrêter la démo, pas passer inaperçu
   if ! $RUN ./build/lro "$@"; then
-    echo "ECHEC de l'etape : passer a la video de secours" >&2
+    echo "ÉCHEC de l'étape : passer à la vidéo de secours" >&2
     exit 1
   fi
 }
 
 $RUN make -s build/lro
 
-step "Plus court chemin Bellecour -> Part-Dieu, Dijkstra arrete a la cible" \
+step "Plus court chemin Bellecour -> Part-Dieu, Dijkstra arrêté à la cible" \
   path data/osm/lyon_4000/edges.csv $BELLECOUR $PART_DIEU
-step "Meme requete avec A* : meme distance, moins de noeuds" \
+step "Même requête avec A* : même distance, moins de nœuds" \
   path data/osm/lyon_4000/edges.csv $BELLECOUR $PART_DIEU \
   --astar data/osm/lyon_4000/nodes.csv
-step "Tournee d'un vehicule, 12 clients : NN, 2-opt et optimum exact" \
+step "Tournée d'un véhicule, 12 clients : NN, 2-opt et optimum exact" \
   tsp data/osm/lyon_2000 --points 12 --seed 42
-step "Plusieurs vehicules de capacite 60, 30 clients" \
+step "Plusieurs véhicules de capacité 60, 30 clients" \
   cvrp data/osm/lyon_2000 --points 30 --capacity 60 --seed 42
