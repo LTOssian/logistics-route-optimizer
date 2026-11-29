@@ -290,7 +290,10 @@ static int cmd_cvrp(int argc, char **argv) {
   }
 
   picked = pick_points(graph->node_count, depot, points, (uint64_t)seed);
-  demand = vrp_make_demands(points, (uint64_t)seed);
+  /* graine + 1 : avec la même graine, les demandes suivraient la suite de
+   * tirages des points, et dépendraient donc du numéro du nœud (sur
+   * lyon_1000, chaque demande valait 1 + id % 10). */
+  demand = vrp_make_demands(points, (uint64_t)seed + 1);
   if (picked == NULL || demand == NULL) {
     fprintf(stderr, "erreur : tirage des points impossible\n");
     goto done;
