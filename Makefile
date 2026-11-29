@@ -10,6 +10,9 @@ VRP_SRC  = src/vrp.c src/cvrplib.c
 VRP_HDR  = src/vrp.h src/cvrplib.h
 
 LRO           = $(BUILD)/lro
+BENCH        = $(BUILD)/bench
+BENCH_CFLAGS = -Wall -Wextra -Werror -std=c11 -O2 -Isrc
+BENCH_SRC    = $(LIB_SRC) $(VRP_SRC) src/distance_matrix.c src/points.c src/rng.c src/tsp.c src/tsplib.c
 TEST_GRAPH    = $(BUILD)/test_graph
 TEST_DIJKSTRA = $(BUILD)/test_dijkstra
 TEST_HEAP     = $(BUILD)/test_heap
@@ -22,7 +25,7 @@ TEST_ASTAR    = $(BUILD)/test_astar
 TEST_TSP      = $(BUILD)/test_tsp
 TEST_VRP      = $(BUILD)/test_vrp
 TEST_BINS     = $(TEST_GRAPH) $(TEST_DIJKSTRA) $(TEST_HEAP) $(TEST_RNG) $(TEST_ORACLE) $(TEST_EXPECTED) $(TEST_DISTANCE_MATRIX) $(TEST_POINTS) $(TEST_ASTAR) $(TEST_TSP) $(TEST_VRP)
-all: $(LRO) $(TEST_BINS)
+all: $(LRO) $(TEST_BINS) $(BENCH)
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -66,7 +69,13 @@ $(TEST_TSP): $(LIB_SRC) src/distance_matrix.c src/tsp.c src/tsplib.c src/rng.c t
 $(TEST_VRP): $(LIB_SRC) $(VRP_SRC) src/distance_matrix.c src/rng.c tests/test_vrp.c $(LIB_HDR) $(VRP_HDR) src/distance_matrix.h src/rng.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -o $@ $(LIB_SRC) $(VRP_SRC) src/distance_matrix.c src/rng.c tests/test_vrp.c $(LDLIBS)
 
-test: $(LRO) $(TEST_BINS)
+# Benchmarks : -O2 et pas -g (protocole). make test les compile seulement ;
+# benchmarks/run.sh les lance.
+
+$(BENCH): benchmarks/bench.c $(BENCH_SRC) $(LIB_HDR) $(VRP_HDR) | $(BUILD)
+	$(CC) $(BENCH_CFLAGS) -o $@ benchmarks/bench.c $(BENCH_SRC) $(LDLIBS)
+
+test: $(LRO) $(TEST_BINS) $(BENCH)
 	./$(TEST_GRAPH)
 	./$(TEST_DIJKSTRA)
 	./$(TEST_HEAP)
