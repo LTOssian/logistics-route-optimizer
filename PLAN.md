@@ -234,7 +234,7 @@ Projet d'implémentation et de comparaison d'algorithmes de graphes appliqués �
 
 **Objectif :** produire les mesures et courbes demandées (temps vs qualité).
 
-**Livrables :** `benchmarks/bench_*.c`, scripts de lancement, `benchmarks/results/*.csv`, figures.
+**Livrables :** `benchmarks/bench.c` (B1 à B4), `benchmarks/run.sh`, `benchmarks/plot.py`, `benchmarks/results/*.csv`, `benchmarks/figures/*.png`, `benchmarks/ENV.md`.
 
 **Décisions :**
 
