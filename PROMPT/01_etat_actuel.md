@@ -23,7 +23,6 @@ Mis à jour le 26 novembre 2026. En cas de doute, vérifier `git log` et `TASKS.
 
 - Retouches de la phase 1 relevées en review : #17.
 - Phases 5 à 8 : rien de codé.
-- Note de lecture Clarke & Wright.
 
 ## Ordre de merge
 

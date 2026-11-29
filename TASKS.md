@@ -20,7 +20,7 @@ Ordre de merge : **phase 3 (#18), puis phase 2 (#3), puis phase 4 (#5)**. Détai
 - [x] Phase 2 : A\* + Haversine (#3), `--astar`, tests sur Lyon (#3, PR #23)
 - [x] Phase 4 : matrice de distances (#5, PR #22)
 - [ ] Phase 6 : Clarke & Wright + Or-opt sur matrices jouets (#7)
-- [ ] Note de lecture Clarke & Wright (#10)
+- [x] Note de lecture Clarke & Wright (#10)
 - [ ] Phase 7 : script de benchmarks et protocole, `benchmarks/ENV.md` (#8)
 - [ ] Lecteurs TSPLIB / CVRPLIB, optimums relus sur les sites officiels (#6, #7)
 

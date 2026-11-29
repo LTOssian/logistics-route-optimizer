@@ -1,7 +1,7 @@
 # 06 — Références
 
 > [!info] Article à lire et présenter
-> La consigne demande de lire **au moins un** article et d'en présenter les idées principales dans le rapport. Trois résumés existent déjà dans `etudes/`. Pour implémenter le VRP, il faudra ajouter un résumé de **Clarke & Wright**.
+> La consigne demande de lire **au moins un** article et d'en présenter les idées principales dans le rapport. Quatre résumés existent dans `etudes/`, dont Clarke & Wright pour le CVRP.
 
 ## Articles
 
