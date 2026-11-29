@@ -12,6 +12,8 @@
  * Les clients sont les indices 1..N de la matrice, le dépôt est l'indice 0.
  * Une demande est un entier par indice (demand[0] = 0). La flotte est libre :
  * le nombre de tournées est un résultat, pas une contrainte.
+ * La matrice doit être symétrique : Clarke & Wright retourne des tournées et
+ * l'Or-opt insère des segments à l'envers sans changer leur coût.
  */
 
 /** Capacité par défaut d'un véhicule. */
@@ -20,6 +22,10 @@
 /** Demande maximale tirée par vrp_make_demands() (les demandes vont de 1 à 10).
  */
 #define VRP_MAX_DEMAND 10
+
+/** Seuil relatif de l'Or-opt : un déplacement n'est accepté que si son gain
+ *  dépasse VRP_EPSILON fois la distance totale de départ (comme TSP_EPSILON). */
+#define VRP_EPSILON 1e-9
 
 /**
  * @struct Route

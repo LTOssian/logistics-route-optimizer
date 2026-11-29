@@ -297,7 +297,6 @@ fail:
 }
 
 #define MAX_SEGMENT 3
-#define MIN_GAIN_RATIO 1e-9
 
 typedef struct OrOptContext {
   const DistanceMatrix *matrix;
@@ -434,7 +433,7 @@ int vrp_or_opt(const DistanceMatrix *matrix, const int *demand, int capacity,
   if (!isfinite(total))
     return 0;
 
-  OrOptContext ctx = {matrix, demand, capacity, MIN_GAIN_RATIO * total};
+  OrOptContext ctx = {matrix, demand, capacity, VRP_EPSILON * total};
 
   int improved;
   do {
