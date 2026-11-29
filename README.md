@@ -93,10 +93,10 @@ docker compose run --rm dev python scripts/osm_to_csv.py --overpass-url <miroir>
 - [x] Décisions techniques et plan validés
 - [x] Phase 1 — Dijkstra sur graphe jouet
 - [x] Phase 2 — A\*
-- [ ] Phase 3 — pipeline OSM
-- [ ] Phase 4 — matrice de distances
-- [ ] Phase 5 — TSP
-- [ ] Phase 6 — CVRP
+- [x] Phase 3 — pipeline OSM
+- [x] Phase 4 — matrice de distances
+- [x] Phase 5 — TSP
+- [x] Phase 6 — CVRP
 - [ ] Phase 7 — benchmarks
 - [ ] Phase 8 — rapport
 
