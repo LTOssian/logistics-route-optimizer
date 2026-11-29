@@ -44,6 +44,15 @@ def read(name):
         return list(csv.DictReader(f))
 
 
+def comma(value, decimals=1):
+    """Virgule décimale française : 19.07 -> « 19,1 »."""
+    return f"{value:.{decimals}f}".replace(".", ",")
+
+
+# graduations des axes linéaires avec la virgule décimale
+FRENCH_TICKS = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}".replace(".", ","))
+
+
 def save(fig, name):
     fig.tight_layout()
     fig.savefig(os.path.join(FIGURES, name), dpi=150)
@@ -131,7 +140,7 @@ def tradeoff():
         all_x += xs
         ax.plot(xs, ys, marker=marker, color=color, label=label)
         for x, y, name in zip(xs, ys, names):
-            ax.annotate(f"{name}\n{y:.1f} %", (x, y), xytext=(8, 4),
+            ax.annotate(f"{name}\n{comma(y)} %", (x, y), xytext=(8, 4),
                         textcoords="offset points", color=TEXT, fontsize=10)
     ax.set_xscale("log")
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
@@ -139,6 +148,7 @@ def tradeoff():
     ax.set_xlim(min(all_x) / 2, max(all_x) * 3)  # place pour les étiquettes
     ax.set_xlabel("temps de calcul (µs, échelle log)")
     ax.set_ylabel("écart à l'optimum publié (%)")
+    ax.yaxis.set_major_formatter(FRENCH_TICKS)
     ax.set_ylim(bottom=0)
     ax.legend(loc="upper right")
     save(fig, "compromis.png")
