@@ -507,14 +507,7 @@ static void test_a_n32_k5(void)
     printf("test_a_n32_k5\n");
     const char *path = "data/cvrplib/A-n32-k5.vrp";
 
-    FILE *probe = fopen(path, "r");
-    if (probe == NULL)
-    {
-        printf("  [skip] %s absent (voir data/cvrplib/README.md)\n", path);
-        return;
-    }
-    fclose(probe);
-
+    /* le fichier est committé : s'il manque, le test doit échouer */
     CvrpInstance *instance = cvrplib_load(path);
     expect_true("A-n32-k5 charge", instance != NULL);
     if (instance == NULL)
@@ -539,6 +532,10 @@ static void test_a_n32_k5(void)
                     vrp_check(instance->matrix, instance->demand,
                               instance->capacity, solution));
         expect_true("Or-opt ne degrade pas", final_cost <= savings_cost);
+        /* chiffres repris sur la diapo : ils doivent sortir de ce test */
+        expect_true("Clarke & Wright = 842", savings_cost == 842.0);
+        expect_true("Or-opt = 827 avec 5 vehicules",
+                    final_cost == 827.0 && solution->route_count == 5);
 
         printf("         Clarke & Wright = %.0f, Or-opt = %.0f (%d vehicules), "
                "optimum = %d, ecart = %.1f %%\n",
