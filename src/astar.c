@@ -44,6 +44,7 @@ DijkstraResult *astar(const Graph *graph, int source, int target) {
   size_t count = (size_t)graph->node_count;
   result->node_count = graph->node_count;
   result->settled_count = 0;
+  result->closed = NULL;
   result->distances = malloc(sizeof(double) * count);
   result->previous = malloc(sizeof(int) * count);
   int *closed = calloc(count, sizeof(int));
@@ -95,7 +96,7 @@ DijkstraResult *astar(const Graph *graph, int source, int target) {
     }
   }
 
-  free(closed);
+  result->closed = closed;
   heap_free(heap);
   return result;
 

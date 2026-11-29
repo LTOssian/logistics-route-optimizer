@@ -15,6 +15,7 @@ DijkstraResult *dijkstra_naive(const Graph *graph, int source) {
 
   result->node_count = graph->node_count;
   result->settled_count = 0;
+  result->closed = NULL;
   result->distances = malloc(sizeof(double) * (size_t)graph->node_count);
   result->previous = malloc(sizeof(int) * (size_t)graph->node_count);
   int *visited = calloc((size_t)graph->node_count, sizeof(int));
@@ -64,7 +65,7 @@ DijkstraResult *dijkstra_naive(const Graph *graph, int source) {
     }
   }
 
-  free(visited);
+  result->closed = visited;
   return result;
 }
 
@@ -97,6 +98,7 @@ static DijkstraResult *dijkstra_run(const Graph *graph, int source,
   size_t count = (size_t)graph->node_count;
   result->node_count = graph->node_count;
   result->settled_count = 0;
+  result->closed = NULL;
   result->distances = malloc(sizeof(double) * count);
   result->previous = malloc(sizeof(int) * count);
   int *closed = calloc(count, sizeof(int));
@@ -154,7 +156,7 @@ static DijkstraResult *dijkstra_run(const Graph *graph, int source,
     }
   }
 
-  free(closed);
+  result->closed = closed;
   free(is_target);
   heap_free(heap);
   return result;
@@ -219,5 +221,6 @@ void dijkstra_result_free(DijkstraResult *result) {
 
   free(result->distances);
   free(result->previous);
+  free(result->closed);
   free(result);
 }
