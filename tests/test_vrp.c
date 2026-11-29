@@ -1,6 +1,7 @@
 #include "distance_matrix.h"
 #include "rng.h"
 #include "vrp.h"
+#include "cvrplib.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -436,6 +437,118 @@ static void test_or_opt_terminates(void)
     distance_matrix_free(grid);
 }
 
+static void write_file(const char *path, const char *content)
+{
+    FILE *file = fopen(path, "w");
+    if (file != NULL)
+    {
+        fputs(content, file);
+        fclose(file);
+    }
+}
+
+#define TINY_HEAD                                               \
+    "NAME : tiny\nCOMMENT : (un test: 4 noeuds)\nTYPE : CVRP\n" \
+    "DIMENSION : 4\n"
+#define TINY_BODY                                                           \
+    "CAPACITY : 10\nNODE_COORD_SECTION\n 1 0 0\n 2 3 4\n 3 1 1\n 4 1.5 2\n" \
+    "DEMAND_SECTION\n1 0\n2 4\n3 5\n4 6\nDEPOT_SECTION\n 1\n -1\nEOF\n"
+
+/* Petite instance écrite ici : on connaît les distances arrondies à la main. */
+static void test_cvrplib_tiny(void)
+{
+    printf("test_cvrplib_tiny\n");
+    const char *path = "build/test_tiny.vrp";
+
+    write_file(path, TINY_HEAD "EDGE_WEIGHT_TYPE : EUC_2D\n" TINY_BODY);
+    CvrpInstance *instance = cvrplib_load(path);
+    expect_true("instance chargee", instance != NULL);
+    if (instance != NULL)
+    {
+        const DistanceMatrix *m = instance->matrix;
+        expect_true("4 points, capacite 10",
+                    m->size == 4 && instance->capacity == 10);
+        expect_true("demandes 0, 4, 5, 6",
+                    instance->demand[0] == 0 && instance->demand[1] == 4 &&
+                        instance->demand[2] == 5 && instance->demand[3] == 6);
+        expect_true("d(0,1) = 5 (3-4-5)", distance_matrix_get(m, 0, 1) == 5.0);
+        expect_true("d(0,2) = 1 (1,41 arrondi)",
+                    distance_matrix_get(m, 0, 2) == 1.0);
+        expect_true("d(0,3) = 3 (2,5 arrondi vers le haut)",
+                    distance_matrix_get(m, 0, 3) == 3.0);
+        expect_true("d(1,2) = 4 (3,61 arrondi)",
+                    distance_matrix_get(m, 1, 2) == 4.0);
+        expect_true("matrice symetrique",
+                    distance_matrix_get(m, 1, 3) == distance_matrix_get(m, 3, 1));
+    }
+    cvrplib_free(instance);
+
+    write_file(path, TINY_HEAD "EDGE_WEIGHT_TYPE : GEO\n" TINY_BODY);
+    expect_true("type GEO -> NULL", cvrplib_load(path) == NULL);
+    write_file(path, TINY_HEAD "EDGE_WEIGHT_TYPE : EUC_2D\nCAPACITY : 10\n"
+                               "NODE_COORD_SECTION\n 1 0 0\n 2 3 4\n 3 1 1\n"
+                               " 4 1.5 2\nEOF\n");
+    expect_true("DEMAND_SECTION absente -> NULL", cvrplib_load(path) == NULL);
+    write_file(path, TINY_HEAD "EDGE_WEIGHT_TYPE : EUC_2D\nCAPACITY : 10\n"
+                               "NODE_COORD_SECTION\n 1 0 0\n 2 3 4\n"
+                               "DEMAND_SECTION\n1 0\n2 4\n3 5\n4 6\nEOF\n");
+    expect_true("noeud sans coordonnees -> NULL", cvrplib_load(path) == NULL);
+    expect_true("fichier absent -> NULL", cvrplib_load("absent.vrp") == NULL);
+    expect_true("chemin NULL -> NULL", cvrplib_load(NULL) == NULL);
+    remove(path);
+}
+
+/* Optimum publié sur le site CVRPLIB, obtenu avec 5 véhicules. Notre flotte
+ * est libre : l'écart est indicatif, pas une garantie. */
+#define A_N32_K5_OPTIMUM 784
+
+static void test_a_n32_k5(void)
+{
+    printf("test_a_n32_k5\n");
+    const char *path = "data/cvrplib/A-n32-k5.vrp";
+
+    FILE *probe = fopen(path, "r");
+    if (probe == NULL)
+    {
+        printf("  [skip] %s absent (voir data/cvrplib/README.md)\n", path);
+        return;
+    }
+    fclose(probe);
+
+    CvrpInstance *instance = cvrplib_load(path);
+    expect_true("A-n32-k5 charge", instance != NULL);
+    if (instance == NULL)
+        return;
+    expect_true("32 points, capacite 100",
+                instance->matrix->size == 32 && instance->capacity == 100);
+
+    VrpSolution *solution = vrp_clarke_wright(instance->matrix, instance->demand,
+                                              instance->capacity);
+    expect_true("Clarke & Wright non NULL", solution != NULL);
+    if (solution != NULL)
+    {
+        double savings_cost = vrp_total_distance(instance->matrix, solution);
+        expect_true("Clarke & Wright valide",
+                    vrp_check(instance->matrix, instance->demand,
+                              instance->capacity, solution));
+        expect_true("Or-opt reussi",
+                    vrp_or_opt(instance->matrix, instance->demand,
+                               instance->capacity, solution));
+        double final_cost = vrp_total_distance(instance->matrix, solution);
+        expect_true("Or-opt valide",
+                    vrp_check(instance->matrix, instance->demand,
+                              instance->capacity, solution));
+        expect_true("Or-opt ne degrade pas", final_cost <= savings_cost);
+
+        printf("         Clarke & Wright = %.0f, Or-opt = %.0f (%d vehicules), "
+               "optimum = %d, ecart = %.1f %%\n",
+               savings_cost, final_cost, solution->route_count, A_N32_K5_OPTIMUM,
+               100.0 * (final_cost - A_N32_K5_OPTIMUM) / A_N32_K5_OPTIMUM);
+    }
+    vrp_solution_free(solution);
+    cvrplib_free(instance);
+}
+
 int main(void)
 {
     test_demands();
@@ -448,6 +561,8 @@ int main(void)
     test_or_opt_toy();
     test_or_opt_random();
     test_or_opt_terminates();
+    test_cvrplib_tiny();
+    test_a_n32_k5();
 
     printf("=> %d checks, %d erreurs\n", check_count, error_count);
     return error_count == 0 ? 0 : 1;

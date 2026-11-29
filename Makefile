@@ -6,8 +6,8 @@ BUILD    = build
 LIB_SRC  = src/graph.c src/dijkstra.c src/heap.c src/astar.c
 LIB_HDR  = src/graph.h src/dijkstra.h src/heap.h src/astar.h
 
-VRP_SRC  = src/vrp.c
-VRP_HDR  = src/vrp.h
+VRP_SRC  = src/vrp.c src/cvrplib.c
+VRP_HDR  = src/vrp.h src/cvrplib.h
 
 LRO           = $(BUILD)/lro
 TEST_GRAPH    = $(BUILD)/test_graph
