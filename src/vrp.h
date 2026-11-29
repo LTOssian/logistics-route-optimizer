@@ -17,29 +17,28 @@
 /** Capacité par défaut d'un véhicule. */
 #define VRP_DEFAULT_CAPACITY 60
 
-/** Demande maximale tirée par vrp_make_demands() (les demandes vont de 1 à 10). */
+/** Demande maximale tirée par vrp_make_demands() (les demandes vont de 1 à 10).
+ */
 #define VRP_MAX_DEMAND 10
 
 /**
  * @struct Route
  * @brief Une tournée : dépôt -> clients -> dépôt (le dépôt n'est pas stocké).
  */
-typedef struct Route
-{
-    int *clients;  /**< indices de matrice, dans l'ordre de visite. */
-    int count;     /**< nombre de clients. */
-    int allocated; /**< taille allouée de `clients`. */
-    int load;      /**< somme des demandes de la tournée. */
+typedef struct Route {
+  int *clients;  /**< indices de matrice, dans l'ordre de visite. */
+  int count;     /**< nombre de clients. */
+  int allocated; /**< taille allouée de `clients`. */
+  int load;      /**< somme des demandes de la tournée. */
 } Route;
 
 /**
  * @struct VrpSolution
  * @brief Un ensemble de tournées qui servent chaque client une fois.
  */
-typedef struct VrpSolution
-{
-    int route_count; /**< nombre de tournées. */
-    Route *routes;   /**< tableau de `route_count` tournées. */
+typedef struct VrpSolution {
+  int route_count; /**< nombre de tournées. */
+  Route *routes;   /**< tableau de `route_count` tournées. */
 } VrpSolution;
 
 /**

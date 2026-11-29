@@ -16,11 +16,10 @@
  * @struct CvrpInstance
  * @brief Une instance prête pour vrp_clarke_wright().
  */
-typedef struct CvrpInstance
-{
-    DistanceMatrix *matrix; /**< distances EUC_2D ; nodes[i] = i, dépôt en 0. */
-    int *demand;            /**< demand[i] pour i dans [0, matrix->size). */
-    int capacity;           /**< capacité d'un véhicule. */
+typedef struct CvrpInstance {
+  DistanceMatrix *matrix; /**< distances EUC_2D ; nodes[i] = i, dépôt en 0. */
+  int *demand;            /**< demand[i] pour i dans [0, matrix->size). */
+  int capacity;           /**< capacité d'un véhicule. */
 } CvrpInstance;
 
 /**
