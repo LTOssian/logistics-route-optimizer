@@ -14,12 +14,14 @@ Vocabulaire : [[glossaire]] · Questions sur les algorithmes : [[questions_jury]
 ```
 src/
 ├── graph.{h,c}      graphe en liste d'adjacence + lecture du CSV
-├── heap.{h,c}       tas min binaire (clé = distance)
+├── heap.{h,c}       tas min binaire (clé = distance, ou f dans A*)
 ├── dijkstra.{h,c}   3 versions : naive O(V²), tas, query (arrêt à la cible)
+├── astar.{h,c}      A* avec heuristique Haversine
 ├── rng.{h,c}        générateur aléatoire xorshift64 (graine fixe)
-└── main.c           programme `lro` : path (tsp, cvrp à venir)
+└── main.c           programme `lro` : path [--astar], tsp, cvrp
 tests/
 ├── test_graph.c  test_heap.c  test_rng.c  test_dijkstra.c
+├── test_astar.c  compare A* à Dijkstra sur toy1, graphe aléatoire et Lyon
 ├── test_oracle.c    compare Dijkstra à une recherche exhaustive
 └── test_expected.c  compare à data/toy/toy1.expected
 ```
@@ -29,13 +31,17 @@ Qui dépend de qui :
 ```mermaid
 graph LR
   main.c --> dijkstra
+  main.c --> astar
   main.c --> graph
   dijkstra --> heap
   dijkstra --> graph
+  astar --> heap
+  astar --> dijkstra
+  astar --> graph
   tests --> rng
 ```
 
-`rng` n'est utilisé que par les tests pour l'instant ; il servira aux points de livraison et aux demandes (phases 4 à 6).
+`rng` sert aux tests et aux graphes de test d'A\* ; il servira aussi aux points de livraison et aux demandes (phases 4 à 6).
 
 ### Le trajet d'une commande
 
@@ -43,19 +49,20 @@ graph LR
 
 1. `main` lit `argv[1]`, voit `path`, appelle `cmd_path`.
 2. `cmd_path` convertit la source et la cible, charge le graphe avec `graph_load_csv`, vérifie que les nœuds existent.
-3. `dijkstra_query(graph, 0, 4)` calcule les distances et s'arrête quand le nœud 4 sort du tas.
+3. `dijkstra_query(graph, 0, 4)` calcule les distances et s'arrête quand le nœud 4 sort du tas. Avec `--astar <nodes.csv>`, `cmd_path` charge d'abord les coordonnées et appelle `astar` à la place.
 4. `dijkstra_path(result, 4, &length)` remonte `previous[]` de 4 jusqu'à 0 et renvoie le chemin dans l'ordre.
 5. Affichage, puis libération dans l'ordre inverse : chemin, résultat, graphe.
 
 Sortie :
 
 ```
-distance = 7.00
-settled = 3
-chemin = 0 -> 3 -> 4
+distance = 7.00 m
+nœuds traités = 3
+temps = 0.001 ms
+chemin (3 nœuds) = 0 -> 3 -> 4
 ```
 
-`settled = 3` : seuls 0, 3 et 4 ont été traités. Le nœud 1 (distance 8) n'a pas eu besoin de l'être, c'est l'intérêt de l'arrêt anticipé.
+`nœuds traités = 3` : seuls 0, 3 et 4 ont été traités (le champ `settled_count` du résultat). Le nœud 1 (distance 8) n'a pas eu besoin de l'être, c'est l'intérêt de l'arrêt anticipé.
 
 ---
 
@@ -74,6 +81,8 @@ typedef struct Graph {
   int node_count;
   int edge_count;
   Edge **adjacency;  // adjacency[u] = première arête qui part de u
+  double *lat;       // degrés, NULL sans coordonnées
+  double *lon;
 } Graph;
 ```
 
@@ -90,7 +99,9 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) { ... }
 | `graph_new(n)` | alloue le graphe et `n` listes vides | `calloc` met toutes les têtes à `NULL`, donc les listes sont vides sans boucle |
 | `graph_add_edge(g, u, v, w)` | ajoute `u → v` | insertion **en tête** de liste : `O(1)`, aucune traversée. Refuse un nœud hors bornes et un poids négatif (Dijkstra serait faux) |
 | `graph_load_csv(path)` | lit le fichier | **deux passes** : la 1ʳᵉ cherche l'en-tête `n,m` pour savoir combien de nœuds allouer, la 2ᵉ ajoute les arêtes. À la fin, refuse le fichier si le nombre d'arêtes lues ≠ `m` |
-| `graph_free(g)` | libère tout | chaque maillon, puis le tableau, puis la structure |
+| `graph_set_coords(g, node, lat, lon)` | range les coordonnées d'un nœud | alloue `lat` et `lon` au premier appel, cases non renseignées à `NAN` |
+| `graph_load_nodes_csv(g, path)` | lit `id,lat,lon` | tableaux temporaires : le graphe reste inchangé en cas d'échec |
+| `graph_free(g)` | libère tout | chaque maillon, puis les coordonnées, le tableau, la structure |
 
 Comment `graph_load_csv` reconnaît les lignes : `sscanf(line, "%d,%d,%lf", ...) == 3` → une arête ; sinon, la première ligne à deux entiers → l'en-tête. Les lignes de texte (`n,m`, `u,v,weight`) ne correspondent à rien et sont ignorées.
 
@@ -217,7 +228,8 @@ Points faibles connus : `rng_next` et `rng_double` ne vérifient pas `NULL` (#17
 - `main` regarde `argv[1]` et appelle `cmd_path`, `cmd_tsp` ou `cmd_cvrp`.
 - `cmd_tsp` et `cmd_cvrp` sont des squelettes qui renvoient 2 : les phases 5 et 6 n'ont qu'à remplir leur fonction, sans conflit sur le reste du fichier.
 - Codes de retour : 0 si tout va bien, 1 en cas d'erreur ou s'il n'y a pas de chemin, 2 si la commande n'est pas encore codée. `make test` vérifie aussi la sortie de `lro path` sur le graphe jouet.
-- Point faible connu : les nœuds sont lus avec `atoi`, qui transforme `abc` en 0 sans erreur. À remplacer par `strtol` avant la démo (#17).
+- La source et la cible sont lues par `parse_int`, qui utilise `strtol` : `abc` et `4x` donnent une erreur, alors qu'`atoi` les aurait lus comme 0 et 4.
+- `--astar <nodes.csv>` : `cmd_path` charge les coordonnées après avoir vérifié les bornes, puis appelle `astar` à la place de `dijkstra_query`.
 
 ---
 
@@ -225,12 +237,13 @@ Points faibles connus : `rng_next` et `rng_double` ne vérifient pas `NULL` (#17
 
 | Test | Ce qu'il vérifie |
 |---|---|
-| `test_graph` | création, ajout d'arêtes, refus des entrées invalides, lecture du CSV |
+| `test_graph` | création, ajout d'arêtes, refus des entrées invalides, lecture du CSV, coordonnées des nœuds |
 | `test_heap` | ordre des sorties, croissance, pop sur tas vide, 500 clés aléatoires avec doublons : sortie triée, chaque élément sort exactement une fois |
 | `test_rng` | valeur connue, même graine → même suite, graine 0, bornes de `rng_int` et `rng_double` |
 | `test_dijkstra` | les trois versions sur le graphe jouet, nœuds inatteignables, `dijkstra_query` (source = cible → 1 nœud traité), paramètres invalides |
 | `test_expected` | distances **et** chemins de `data/toy/toy1.expected` (graphe du CLRS) |
 | `test_oracle` | les trois versions contre une recherche exhaustive |
+| `test_astar` | formule de Haversine, A\* contre Dijkstra sur `toy1`, sur un graphe aléatoire de 400 nœuds, sur `lyon_500` et `lyon_2000` |
 
 ### L'oracle exhaustif
 
@@ -275,9 +288,93 @@ Les distances sont comparées avec une tolérance (`fabs(a − b) < 1e-9`) : deu
 
 Pour chaque phase : fichiers, fonction clé avec un extrait court, choix à justifier, tests, points faibles connus.
 
-### Phase 2 — A\* (#3)
+### Phase 2 — A\* (#3, PR #23)
 
-*À remplir.* À couvrir au minimum : `graph_load_nodes_csv` et les coordonnées dans `Graph`, la formule de Haversine et le rayon de 6 371 009 m, la clé du tas `f = g + h`, l'arrêt au pop de la cible, l'absence de réouverture, les graphes de test admissibles par construction.
+**Fichiers** : `src/astar.{h,c}`, `src/graph.{h,c}` (coordonnées, PR #19), `src/main.c`, `tests/test_astar.c`, `data/toy/toy1_nodes.csv` et `Makefile`.
+
+A\* est Dijkstra avec une autre clé de tas : `f = g + h`. `g` est la distance déjà parcourue, `h` la distance à vol d'oiseau jusqu'à la cible. Il renvoie la même distance que Dijkstra en fermant moins de nœuds.
+
+#### Coordonnées du graphe
+
+`Graph` contient deux tableaux optionnels, `lat` et `lon`. Ils restent à `NULL` tant qu'aucune coordonnée n'est chargée. Dijkstra s'en passe, `astar` renvoie `NULL` sans eux.
+
+`graph_set_coords` les alloue au premier appel et met les cases non renseignées à `NAN`. Elle refuse un nœud hors bornes, une latitude hors de [−90, 90] et une longitude hors de [−180, 180].
+
+`graph_load_nodes_csv(graph, path)` lit les lignes `id,lat,lon` et range chaque coordonnée à l'indice `id`. Elle refuse un id hors bornes ou en double et exige une coordonnée pour chaque nœud. Le chargement se fait dans des tableaux temporaires : si le fichier est invalide, le graphe garde ses coordonnées. `graph_free` libère aussi les deux tableaux.
+
+#### La Haversine
+
+`haversine_m` convertit les degrés en radians et calcule la distance grand-cercle en mètres. Le rayon `EARTH_RADIUS_M` vaut 6 371 009 m, comme dans OSMnx. Avec un rayon plus grand, le vol d'oiseau pourrait dépasser la route, et `h` surestimerait.
+
+#### La boucle d'A\*
+
+`astar(graph, source, target)` réutilise `DijkstraResult` et le tas de Dijkstra. La priorité du tas devient `f = g + h`, où `h` est la Haversine entre le nœud et la cible.
+
+```c
+for (Edge *edge = graph->adjacency[current]; edge != NULL;
+     edge = edge->next) {
+  if (closed[edge->to])
+    continue;
+
+  double candidate = result->distances[current] + edge->weight;
+  if (candidate < result->distances[edge->to]) {
+    result->distances[edge->to] = candidate;
+    result->previous[edge->to] = current;
+    double f = candidate + heuristic(graph, edge->to, target);
+    if (!heap_push(heap, f, edge->to))
+      goto fail;
+  }
+}
+```
+
+Si chaque arête coûte au moins la Haversine de ses extrémités, `h` est consistante grâce à l'inégalité triangulaire, donc admissible. Un nœud fermé a alors son `g` définitif : `closed[edge->to]` permet de l'ignorer, sans jamais le rouvrir. Comme dans Dijkstra, une entrée périmée du tas est jetée à la sortie.
+
+La cible est définitive quand elle sort du tas, pas quand on la découvre. À cet instant, son `f` est le plus petit du tas et `h` vaut 0, donc son `g` est optimal. `settled_count` compte les nœuds fermés jusque-là. Seules `distances[target]` et la chaîne `previous` qui y mène sont garanties.
+
+Le résultat se libère avec `dijkstra_result_free` et le chemin se reconstruit avec `dijkstra_path`. `astar` renvoie `NULL` sans coordonnées ou avec une source ou une cible invalide. Une cible inatteignable garde la distance `INFINITY`, et `dijkstra_path` renvoie alors `NULL`.
+
+#### La commande
+
+`cmd_path` accepte `lro path <edges.csv> <source> <cible> [--astar <nodes.csv>]` : `argc` vaut 5 ou 7. `parse_int` lit la source et la cible avec `strtol`, qui refuse `abc` et `4x`. Après la vérification des bornes, l'option `--astar` charge les coordonnées avec `graph_load_nodes_csv`.
+
+Sans l'option, `cmd_path` appelle `dijkstra_query`. Avec, il appelle `astar`. La sortie est la même (distance, nœuds fermés, chemin), ce qui permet de comparer les deux algorithmes sur la même paire.
+
+#### Les tests
+
+| Test | Ce qu'il vérifie |
+|---|---|
+| `test_haversine` | même point : 0 ; 1 degré de latitude ; symétrie ; Paris–Lyon entre 390 et 394 km |
+| `test_toy1` | sans coordonnées : `NULL` ; sur `toy1` : distance 0 → 4 égale à 7, chemin 0-3-4 ; A\* égal à Dijkstra pour toutes les cibles ; source = cible : 1 nœud fermé ; paramètres invalides |
+| `test_random_pairs` | graphe aléatoire de 400 nœuds, 500 paires : 0 différence avec `dijkstra_query`, au moins 100 paires atteignables, moins de nœuds fermés au total |
+| `test_lyon_500`, `test_lyon_2000` | A\* comparé à `dijkstra_query` avec les coordonnées de `data/osm/lyon_<R>`, graine 42 : 500 paires sur `lyon_500`, 200 sur `lyon_2000`. 0 différence de distance, moins de nœuds fermés au total |
+
+Les distances se comparent avec la tolérance `fabs(a - b) <= 1e-9 * fmax(1, fabs(a))`. Le graphe aléatoire est admissible par construction : on tire 400 points avec `rng` (graine 42), on relie chacun à ses 4 plus proches voisins dans les deux sens, et chaque poids vaut la Haversine multipliée par `1 + x`, avec x dans [0, 1).
+
+Ces tests ne remplacent pas le benchmark. Les temps et les rapports de nœuds fermés se mesurent en phase 7 : À MESURER.
+
+#### Points faibles connus
+
+La boucle d'`astar` ressemble à celle de `dijkstra_run`, alors que `04_conventions.md` demande d'étendre l'existante. Il faut la factoriser ou la justifier à l'oral.
+
+`h` est recalculée à chaque insertion (`sin`, `cos`, `asin`). A\* ferme moins de nœuds, mais chaque nœud coûte plus cher que dans Dijkstra.
+
+`astar` ne vérifie pas que chaque poids vaut au moins la Haversine. Si ce n'est pas le cas, l'optimalité n'est plus garantie. `osm_to_csv.py` remonte les poids trop courts pour les données de Lyon.
+
+`astar` ne détecte pas un nœud resté à `NAN` quand les coordonnées ont été fixées une par une avec `graph_set_coords`. `graph_load_nodes_csv` les remplit toutes, donc ça n'arrive pas avec nos données.
+
+`make test` ne compare A\* à Dijkstra que sur `lyon_500` et `lyon_2000`. `lyon_1000` et `lyon_4000` ont été vérifiés avec le C pendant la phase 3, pas par un test automatique.
+
+#### Questions probables à l'oral
+
+**Q : Pourquoi A\* renvoie-t-il un chemin optimal ?** `h` ne dépasse jamais la distance routière, et elle vérifie l'inégalité triangulaire. Le premier `g` d'un nœud est donc le bon.
+
+**Q : Pourquoi s'arrêter quand la cible sort du tas ?** Au moment où on l'insère, un chemin encore dans le tas peut être plus court. Quand elle sort, son `f` est le plus petit du tas.
+
+**Q : Pourquoi ne rouvre-t-on jamais un nœud fermé ?** Comme `h` est consistante, le premier `g` trouvé pour un nœud est définitif.
+
+**Q : Que se passe-t-il si `h` surestime ?** A\* peut renvoyer un chemin trop long. Les tests comparent à Dijkstra et verraient l'écart, mais seulement sur les graphes testés.
+
+**Q : A\* est-il toujours plus rapide que Dijkstra ?** Non. Son pire cas est celui de Dijkstra, et chaque calcul de `h` coûte plus qu'une addition. Il ferme moins de nœuds ; le temps se mesure en phase 7.
 
 ### Phase 3 — Données OSM (#4, PR #18)
 
@@ -318,7 +415,7 @@ if length < floor:
 **Vérifié avec le C** (code de la phase 2) : les 4 graphes se chargent, 0 arête sous le Haversine du C, 0 violation de consistance `h(u) ≤ w(u,v) + h(v)` sur 50 cibles par graphe, et A\* donne les mêmes distances que Dijkstra sur 1 000 paires par graphe.
 
 **Points faibles connus**
-- Pas de test automatique du script : `check` en tient lieu. Un test C sur `lyon_500` dans `make test` arrive avec la phase 2.
+- Pas de test automatique du script : `check` en tient lieu. Le test C sur `lyon_500` et `lyon_2000` est dans `test_astar.c` (phase 2).
 - Les sens uniques sont ignorés (choix du plan) : une vraie camionnette ferait parfois des détours.
 - Sans le cache local, une régénération télécharge la carte OSM du jour : nœuds et numérotation peuvent changer. C'est pour ça que les jeux sont committés et gelés.
 - `run_at` est l'heure d'exécution du script, pas la date de la base OSM.

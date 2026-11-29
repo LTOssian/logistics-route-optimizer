@@ -1,7 +1,7 @@
 # 06 — Références
 
 > [!info] Article à lire et présenter
-> La consigne demande de lire **au moins un** article et d'en présenter les idées principales dans le rapport. Trois résumés existent déjà dans `etudes/`. Pour implémenter le VRP, il faudra ajouter un résumé de **Clarke & Wright**.
+> La consigne demande de lire **au moins un** article et d'en présenter les idées principales dans le rapport. Quatre résumés existent dans `etudes/`, dont Clarke & Wright pour le CVRP.
 
 ## Articles
 
@@ -21,7 +21,7 @@ Hart, P. E., Nilsson, N. J., & Raphael, B. (1968). *A formal basis for the heuri
 Clarke, G., & Wright, J. W. (1964). *Scheduling of vehicles from a central depot to a number of delivery points.* Operations Research, 12(4), 568–581.
 
 - Heuristique des **économies** (savings) pour le VRP.
-- Notes : **à rédiger** (`etudes/clarke_wright.md`) avant la phase 6.
+- Notes : [`../etudes/clarke_wright.md`](../etudes/clarke_wright.md)
 
 ### 4. Geisberger et al. (2008)
 Geisberger, R., Sanders, P., Schultes, D., & Delling, D. (2008). *Contraction hierarchies: Faster and simpler hierarchical routing in road networks.* In WEA 2008, LNCS 5038, 319–333.
