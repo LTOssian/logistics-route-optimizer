@@ -426,6 +426,7 @@ static void write_file(const char *path, const char *content) {
 /* Petite instance écrite ici : on connaît les distances arrondies à la main. */
 static void test_cvrplib_tiny(void) {
   printf("test_cvrplib_tiny\n");
+  /* chemin relatif : le test se lance depuis la racine du dépôt (make test) */
   const char *path = "build/test_tiny.vrp";
 
   write_file(path, TINY_HEAD "EDGE_WEIGHT_TYPE : EUC_2D\n" TINY_BODY);
@@ -460,6 +461,11 @@ static void test_cvrplib_tiny(void) {
                              "NODE_COORD_SECTION\n 1 0 0\n 2 3 4\n"
                              "DEMAND_SECTION\n1 0\n2 4\n3 5\n4 6\nEOF\n");
   expect_true("noeud sans coordonnees -> NULL", cvrplib_load(path) == NULL);
+  /* 4 lignes de coordonnées, mais le nœud 2 deux fois et le 4 absent */
+  write_file(path, TINY_HEAD "EDGE_WEIGHT_TYPE : EUC_2D\nCAPACITY : 10\n"
+                             "NODE_COORD_SECTION\n 1 0 0\n 2 3 4\n 2 3 4\n"
+                             " 3 1 1\nDEMAND_SECTION\n1 0\n2 4\n3 5\n4 6\nEOF\n");
+  expect_true("id en double -> NULL", cvrplib_load(path) == NULL);
   expect_true("fichier absent -> NULL", cvrplib_load("absent.vrp") == NULL);
   expect_true("chemin NULL -> NULL", cvrplib_load(NULL) == NULL);
   remove(path);
