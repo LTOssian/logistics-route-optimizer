@@ -74,7 +74,7 @@ DijkstraResult *dijkstra_naive(const Graph *graph, int source) {
 
 /*
  * Fonction interne commune à dijkstra(), dijkstra_query() et dijkstra_multi().
- * target_count = 0 : pas d'arrêt anticipé (on traite tous les nœuds atteignables).
+ * target_count = 0 : pas d'arrêt anticipé (tous les nœuds atteignables).
  * target_count > 0 : on s'arrête quand la dernière des cibles sort du tas.
  */
 static DijkstraResult *dijkstra_run(const Graph *graph, int source,

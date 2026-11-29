@@ -67,7 +67,7 @@ def b1_time():
         points = [(int(r["noeuds"]), float(r["temps_ms_par_requete"]))
                   for r in rows if r["algo"] == algo]
         xs, ys = zip(*points)
-        # A* et Dijkstra arrêté se superposent à R = 500 : marqueurs de tailles
+        # A* et Dijkstra arrêté se superposent à R = 1000 : marqueurs de tailles
         # différentes, le plus grand dessiné en dessous
         ax.plot(xs, ys, marker=MARKERS[k], color=[BLUE, ORANGE, AQUA, YELLOW][k],
                 markersize=11 if algo == "dijkstra_query" else 8,
