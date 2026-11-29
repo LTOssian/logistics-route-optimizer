@@ -259,8 +259,14 @@ static int cmd_cvrp(int argc, char **argv) {
       return 1;
     }
   }
-  if (points < 1 || capacity < 1) {
-    fprintf(stderr, "erreur : --points et --capacity doivent etre >= 1\n");
+  if (points < 1) {
+    fprintf(stderr, "erreur : --points doit etre >= 1\n");
+    return 1;
+  }
+  /* une demande vaut au plus VRP_MAX_DEMAND : avec une capacité plus petite,
+   * un client pourrait ne tenir dans aucun véhicule, selon le tirage */
+  if (capacity < VRP_MAX_DEMAND) {
+    fprintf(stderr, "erreur : --capacity doit etre >= %d\n", VRP_MAX_DEMAND);
     return 1;
   }
 
@@ -296,8 +302,8 @@ static int cmd_cvrp(int argc, char **argv) {
   }
   solution = vrp_clarke_wright(matrix, demand, capacity);
   if (solution == NULL) {
-    fprintf(stderr, "erreur : Clarke & Wright impossible (capacite < %d ?)\n",
-            VRP_MAX_DEMAND);
+    fprintf(stderr,
+            "erreur : Clarke & Wright a echoue (point inatteignable ou memoire)\n");
     goto done;
   }
 
