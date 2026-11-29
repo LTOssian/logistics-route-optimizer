@@ -57,12 +57,12 @@ Sortie :
 
 ```
 distance = 7.00 m
-noeuds traites = 3
+nœuds traités = 3
 temps = 0.001 ms
-chemin (3 noeuds) = 0 -> 3 -> 4
+chemin (3 nœuds) = 0 -> 3 -> 4
 ```
 
-`noeuds traites = 3` : seuls 0, 3 et 4 ont été traités (le champ `settled_count` du résultat). Le nœud 1 (distance 8) n'a pas eu besoin de l'être, c'est l'intérêt de l'arrêt anticipé.
+`nœuds traités = 3` : seuls 0, 3 et 4 ont été traités (le champ `settled_count` du résultat). Le nœud 1 (distance 8) n'a pas eu besoin de l'être, c'est l'intérêt de l'arrêt anticipé.
 
 ---
 
