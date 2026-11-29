@@ -82,7 +82,7 @@ test: $(LRO) $(TEST_BINS)
 	./$(LRO) path data/toy/toy1.csv 0 4 --astar data/toy/toy1_nodes.csv | grep -q "distance = 7.00"
 	./$(LRO) tsp data/osm/lyon_500 --points 8 --seed 42 | grep -q "optimum"
 	@echo "=> test CLI : OK"
-	./$(LRO) cvrp data/toy/toy1.csv --points 4 --capacity 60 --seed 42 | grep -q "or_opt"
+	./$(LRO) cvrp data/osm/lyon_500 --points 20 --capacity 60 --seed 42 | grep -q "or_opt"
 	@echo "=> test CLI cvrp : OK"
 
 clean:

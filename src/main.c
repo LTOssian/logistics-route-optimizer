@@ -20,8 +20,9 @@ static void usage(void) {
   printf("                                       plus court chemin\n");
   printf("  tsp <dossier_graphe> --points N [--seed S]\n");
   printf("                                       tournee NN + 2-opt\n");
-  printf("  cvrp <graphe.csv> --points N         tournees de vehicules\n");
-  printf("       [--capacity Q] [--seed S] [--nodes nodes.csv]\n");}
+  printf("  cvrp <dossier_graphe> --points N [--capacity Q] [--seed S]\n");
+  printf("                                       tournees de vehicules\n");
+}
 
 /* strtol et pas atoi : atoi renvoie 0 pour "abc" et 4 pour "4x", sans erreur. */
 static int parse_int(const char *text, int *out) {
@@ -123,6 +124,28 @@ static void print_tour(const DistanceMatrix *matrix, const int *tour) {
   printf(" %d\n", matrix->nodes[tour[0]]);
 }
 
+/* Charge <dossier>/edges.csv et <dossier>/nodes.csv. Renvoie NULL et affiche
+ * l'erreur en cas d'échec. */
+static Graph *load_graph_folder(const char *folder) {
+  char edges_path[1024];
+  char nodes_path[1024];
+  if (snprintf(edges_path, sizeof edges_path, "%s/edges.csv", folder) >=
+          (int)sizeof edges_path ||
+      snprintf(nodes_path, sizeof nodes_path, "%s/nodes.csv", folder) >=
+          (int)sizeof nodes_path) {
+    fprintf(stderr, "erreur : chemin trop long\n");
+    return NULL;
+  }
+
+  Graph *graph = graph_load_csv(edges_path);
+  if (graph == NULL || !graph_load_nodes_csv(graph, nodes_path)) {
+    fprintf(stderr, "erreur : impossible de charger '%s'\n", folder);
+    graph_free(graph);
+    return NULL;
+  }
+  return graph;
+}
+
 /* lro tsp <dossier_graphe> --points N [--seed S] */
 static int cmd_tsp(int argc, char **argv) {
   if (argc != 5 && argc != 7) {
@@ -142,22 +165,9 @@ static int cmd_tsp(int argc, char **argv) {
     return 1;
   }
 
-  char edges_path[1024];
-  char nodes_path[1024];
-  if (snprintf(edges_path, sizeof edges_path, "%s/edges.csv", argv[2]) >=
-          (int)sizeof edges_path ||
-      snprintf(nodes_path, sizeof nodes_path, "%s/nodes.csv", argv[2]) >=
-          (int)sizeof nodes_path) {
-    fprintf(stderr, "erreur : chemin trop long\n");
+  Graph *graph = load_graph_folder(argv[2]);
+  if (graph == NULL)
     return 1;
-  }
-
-  Graph *graph = graph_load_csv(edges_path);
-  if (graph == NULL || !graph_load_nodes_csv(graph, nodes_path)) {
-    fprintf(stderr, "erreur : impossible de charger '%s'\n", argv[2]);
-    graph_free(graph);
-    return 1;
-  }
 
   int status = 1;
   int *points = NULL;
@@ -203,10 +213,6 @@ done:
   return status;
 }
 
-/* centre utilisé pour extraire les graphes de Lyon (place Bellecour) */
-#define CENTER_LAT 45.7578
-#define CENTER_LON 4.832
-
 static void print_total(const char *name, const DistanceMatrix *matrix,
                         const VrpSolution *solution) {
   printf("%s : distance = %.2f, vehicules = %d\n", name,
@@ -224,11 +230,9 @@ static void print_routes(const DistanceMatrix *matrix,
   }
 }
 
-/* lro cvrp <graphe.csv> --points N [--capacity Q] [--seed S] [--nodes nodes.csv]
- * Sans --nodes, le dépôt est le nœud 0 ; avec, c'est le nœud le plus proche
- * du centre de Lyon. */
+/* lro cvrp <dossier_graphe> --points N [--capacity Q] [--seed S]
+ * Même dépôt que lro tsp : le nœud le plus proche de Bellecour. */
 static int cmd_cvrp(int argc, char **argv) {
-  const char *nodes_path = NULL;
   int points = 0;
   int capacity = VRP_DEFAULT_CAPACITY;
   int seed = 42;
@@ -249,10 +253,6 @@ static int cmd_cvrp(int argc, char **argv) {
       ok = parse_int(argv[i + 1], &capacity);
     else if (strcmp(argv[i], "--seed") == 0)
       ok = parse_int(argv[i + 1], &seed);
-    else if (strcmp(argv[i], "--nodes") == 0) {
-      nodes_path = argv[i + 1];
-      ok = 1;
-    }
     if (!ok) {
       fprintf(stderr, "erreur : option ou valeur invalide : '%s %s'\n", argv[i],
               argv[i + 1]);
@@ -265,24 +265,15 @@ static int cmd_cvrp(int argc, char **argv) {
   }
 
   int code = 1;
-  int depot = 0;
   int *picked = NULL;
   int *demand = NULL;
   DistanceMatrix *matrix = NULL;
   VrpSolution *solution = NULL;
-  Graph *graph = graph_load_csv(argv[2]);
-  if (graph == NULL) {
-    fprintf(stderr, "erreur : impossible de charger '%s'\n", argv[2]);
+  Graph *graph = load_graph_folder(argv[2]);
+  if (graph == NULL)
     return 1;
-  }
 
-  if (nodes_path != NULL) {
-    if (!graph_load_nodes_csv(graph, nodes_path)) {
-      fprintf(stderr, "erreur : impossible de charger '%s'\n", nodes_path);
-      goto done;
-    }
-    depot = nearest_node(graph, CENTER_LAT, CENTER_LON);
-  }
+  int depot = nearest_node(graph, DEPOT_LAT, DEPOT_LON);
   if (points > graph->node_count - 1) {
     fprintf(stderr, "erreur : --points doit etre entre 1 et %d\n",
             graph->node_count - 1);
