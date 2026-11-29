@@ -319,3 +319,167 @@ fail:
     vrp_solution_free(solution);
     return NULL;
 }
+
+#define MAX_SEGMENT 3
+#define MIN_GAIN_RATIO 1e-9
+
+typedef struct OrOptContext {
+  const DistanceMatrix *matrix;
+  const int *demand;
+  int capacity;
+  double min_gain;
+} OrOptContext;
+
+/* Client en position k de la tournée privée de son segment [skip_from,
+ * skip_from + skip_len). Hors de la tournée : le dépôt. */
+static int route_client(const Route *route, int skip_from, int skip_len,
+                        int k) {
+  if (k < 0 || k >= route->count - skip_len)
+    return 0;
+  return route->clients[(k < skip_from) ? k : k + skip_len];
+}
+
+static int route_reserve(Route *route, int needed) {
+  if (needed <= route->allocated)
+    return 1;
+
+  int new_size = 2 * route->allocated;
+  if (new_size < needed)
+    new_size = needed;
+  int *grown = realloc(route->clients, sizeof(int) * (size_t)new_size);
+  if (grown == NULL)
+    return 0;
+  route->clients = grown;
+  route->allocated = new_size;
+  return 1;
+}
+
+/* Cherche la meilleure place pour le segment [p, p + len) de la tournée a et
+ * l'y déplace si le gain dépasse le seuil. Renvoie 1 si déplacé, 0 sinon,
+ * -1 si une allocation échoue. */
+static int move_segment(const OrOptContext *ctx, VrpSolution *solution, int a,
+                        int p, int len) {
+  const DistanceMatrix *matrix = ctx->matrix;
+  Route *from = &solution->routes[a];
+  int first = from->clients[p];
+  int last = from->clients[p + len - 1];
+  int before = (p > 0) ? from->clients[p - 1] : 0;
+  int after = (p + len < from->count) ? from->clients[p + len] : 0;
+
+  int segment_load = 0;
+  for (int k = 0; k < len; k++)
+    segment_load += ctx->demand[from->clients[p + k]];
+
+  double removed = dist(matrix, before, first) + dist(matrix, last, after) -
+                   dist(matrix, before, after);
+
+  double best_delta = -ctx->min_gain;
+  int best_route = -1;
+  int best_position = 0;
+  int best_reversed = 0;
+
+  for (int b = 0; b < solution->route_count; b++) {
+    const Route *to = &solution->routes[b];
+    int same = (b == a);
+    if (to->count == 0)
+      continue;
+    if (!same && to->load + segment_load > ctx->capacity)
+      continue;
+
+    /* dans sa propre tournée, le segment est d'abord retiré */
+    int skip_from = same ? p : 0;
+    int skip_len = same ? len : 0;
+    int slots = to->count - skip_len;
+
+    for (int q = 0; q <= slots; q++) {
+      int u = route_client(to, skip_from, skip_len, q - 1);
+      int v = route_client(to, skip_from, skip_len, q);
+      for (int reversed = 0; reversed <= (len > 1); reversed++) {
+        int x = reversed ? last : first;
+        int y = reversed ? first : last;
+        double delta = dist(matrix, u, x) + dist(matrix, y, v) -
+                       dist(matrix, u, v) - removed;
+        if (delta < best_delta) {
+          best_delta = delta;
+          best_route = b;
+          best_position = q;
+          best_reversed = reversed;
+        }
+      }
+    }
+  }
+
+  if (best_route < 0)
+    return 0;
+
+  Route *to = &solution->routes[best_route];
+  if (!route_reserve(to, to->count + len))
+    return -1;
+
+  int segment[MAX_SEGMENT];
+  for (int k = 0; k < len; k++)
+    segment[k] = from->clients[best_reversed ? p + len - 1 - k : p + k];
+
+  memmove(&from->clients[p], &from->clients[p + len],
+          sizeof(int) * (size_t)(from->count - p - len));
+  from->count -= len;
+
+  memmove(&to->clients[best_position + len], &to->clients[best_position],
+          sizeof(int) * (size_t)(to->count - best_position));
+  memcpy(&to->clients[best_position], segment, sizeof(int) * (size_t)len);
+  to->count += len;
+
+  if (best_route != a) {
+    from->load -= segment_load;
+    to->load += segment_load;
+  }
+  return 1;
+}
+
+static void drop_empty_routes(VrpSolution *solution) {
+  int kept = 0;
+  for (int r = 0; r < solution->route_count; r++) {
+    if (solution->routes[r].count > 0)
+      solution->routes[kept++] = solution->routes[r];
+    else
+      free(solution->routes[r].clients);
+  }
+  solution->route_count = kept;
+}
+
+int vrp_or_opt(const DistanceMatrix *matrix, const int *demand, int capacity,
+               VrpSolution *solution) {
+  if (matrix == NULL || demand == NULL || solution == NULL || capacity < 1)
+    return 0;
+  if (solution->route_count > 0 && solution->routes == NULL)
+    return 0;
+
+  double total = vrp_total_distance(matrix, solution);
+  if (!isfinite(total))
+    return 0;
+
+  OrOptContext ctx = {matrix, demand, capacity, MIN_GAIN_RATIO * total};
+
+  int improved;
+  do {
+    improved = 0;
+    for (int a = 0; a < solution->route_count; a++) {
+      for (int len = 1; len <= MAX_SEGMENT; len++) {
+        int p = 0;
+        while (p + len <= solution->routes[a].count) {
+          int moved = move_segment(&ctx, solution, a, p, len);
+          if (moved < 0)
+            return 0;
+          /* après un déplacement, un autre segment occupe la position p */
+          if (moved > 0)
+            improved = 1;
+          else
+            p++;
+        }
+      }
+    }
+  } while (improved);
+
+  drop_empty_routes(solution);
+  return 1;
+}

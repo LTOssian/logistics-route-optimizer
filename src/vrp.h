@@ -94,4 +94,22 @@ void vrp_solution_free(VrpSolution *solution);
 VrpSolution *vrp_clarke_wright(const DistanceMatrix *matrix, const int *demand,
                                int capacity);
 
+/**
+ * @brief Améliore la solution en déplaçant des segments de 1 à 3 clients.
+ *
+ * Un segment peut changer de place dans sa tournée ou passer dans une autre,
+ * dans un sens ou dans l'autre. Un déplacement n'est accepté que si le gain
+ * dépasse 1e-9 fois la distance totale de départ : sans ce seuil, des gains
+ * de l'ordre de l'arrondi feraient boucler l'algorithme. L'algorithme
+ * s'arrête quand une passe complète n'accepte aucun déplacement (minimum
+ * local). Les tournées devenues vides sont supprimées.
+ *
+ * @param solution solution modifiée en place.
+ * @return 1 en cas de succès, 0 si un paramètre est invalide, si la distance
+ *         totale n'est pas finie ou si une allocation échoue (la solution
+ *         reste alors valide, mais peut être à moitié améliorée).
+ */
+int vrp_or_opt(const DistanceMatrix *matrix, const int *demand, int capacity,
+               VrpSolution *solution);
+
 #endif

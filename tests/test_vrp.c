@@ -280,6 +280,104 @@ static void test_clarke_wright_invalid(void)
     distance_matrix_free(matrix);
 }
 
+/* Clarke & Wright, vérification, Or-opt, puis re-vérification : renvoie le
+ * nombre de défauts (0 = tout va bien). */
+static int check_instance(const DistanceMatrix *matrix, const int *demand,
+                          int capacity)
+{
+    int errors = 0;
+    VrpSolution *solution = vrp_clarke_wright(matrix, demand, capacity);
+    if (solution == NULL)
+        return 1;
+
+    if (!vrp_check(matrix, demand, capacity, solution))
+        errors++;
+    double before = vrp_total_distance(matrix, solution);
+
+    if (!vrp_or_opt(matrix, demand, capacity, solution))
+        errors++;
+    if (!vrp_check(matrix, demand, capacity, solution))
+        errors++;
+    double after = vrp_total_distance(matrix, solution);
+    if (after > before + 1e-9 * before)
+        errors++;
+
+    vrp_solution_free(solution);
+    return errors;
+}
+
+/* Trois solutions faites à la main, dont on sait qu'on peut les raccourcir. */
+static void test_or_opt_toy(void)
+{
+    printf("test_or_opt_toy\n");
+    DistanceMatrix *matrix = matrix_from_points(TOY_X, TOY_Y, 5);
+
+    /* un client déplacé dans la même tournée : 12 -> moins */
+    int one_route[] = {4, 1, 3, 2};
+    int one_count[] = {4};
+    VrpSolution *solution = solution_from(one_route, one_count, 1, TOY_DEMAND);
+    expect_true("or-opt reussi", vrp_or_opt(matrix, TOY_DEMAND, 10, solution));
+    expect_true("meme tournee : distance < 12",
+                vrp_total_distance(matrix, solution) < 12.0 - 1e-9);
+    expect_true("meme tournee : valide",
+                vrp_check(matrix, TOY_DEMAND, 10, solution));
+    vrp_solution_free(solution);
+
+    /* un client passe d'une tournée à l'autre : 12 -> moins */
+    int two_routes[] = {1, 3, 2, 4};
+    int two_counts[] = {2, 2};
+    solution = solution_from(two_routes, two_counts, 2, TOY_DEMAND);
+    expect_true("or-opt reussi", vrp_or_opt(matrix, TOY_DEMAND, 10, solution));
+    expect_true("deux tournees : distance < 12",
+                vrp_total_distance(matrix, solution) < 12.0 - 1e-9);
+    expect_true("deux tournees : valide",
+                vrp_check(matrix, TOY_DEMAND, 10, solution));
+    vrp_solution_free(solution);
+
+    /* Q = 2 : aucun client ne peut changer de tournée, rien ne bouge */
+    solution = solution_from(two_routes, two_counts, 2, TOY_DEMAND);
+    expect_true("or-opt reussi", vrp_or_opt(matrix, TOY_DEMAND, 2, solution));
+    expect_true("capacite pleine : distance inchangee",
+                fabs(vrp_total_distance(matrix, solution) - 12.0) < 1e-9);
+    expect_true("capacite pleine : valide",
+                vrp_check(matrix, TOY_DEMAND, 2, solution));
+    vrp_solution_free(solution);
+
+    expect_true("solution NULL -> 0",
+                !vrp_or_opt(matrix, TOY_DEMAND, 10, NULL));
+    distance_matrix_free(matrix);
+}
+
+/* 100 instances aléatoires (graine fixe) : valide avant, valide après, jamais
+ * pire. */
+static void test_or_opt_random(void)
+{
+    printf("test_or_opt_random\n");
+    Rng rng;
+    rng_seed(&rng, 2024);
+
+    int errors = 0;
+    for (int run = 0; run < 100; run++)
+    {
+        int n = 5 + rng_int(&rng, 36);
+        double xs[41];
+        double ys[41];
+        for (int i = 0; i <= n; i++)
+        {
+            xs[i] = 100.0 * rng_double(&rng);
+            ys[i] = 100.0 * rng_double(&rng);
+        }
+        DistanceMatrix *matrix = matrix_from_points(xs, ys, n + 1);
+        int *demand = vrp_make_demands(n, 1000 + (uint64_t)run);
+        int capacity = VRP_MAX_DEMAND + rng_int(&rng, 40);
+
+        errors += check_instance(matrix, demand, capacity);
+        free(demand);
+        distance_matrix_free(matrix);
+    }
+    expect_true("100 instances : 0 defaut", errors == 0);
+}
+
 int main(void)
 {
     test_demands();
@@ -289,6 +387,8 @@ int main(void)
     test_clarke_wright_capacity();
     test_clarke_wright_single_client();
     test_clarke_wright_invalid();
+    test_or_opt_toy();
+    test_or_opt_random();
 
     printf("=> %d checks, %d erreurs\n", check_count, error_count);
     return error_count == 0 ? 0 : 1;
