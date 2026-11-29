@@ -72,7 +72,7 @@ $(TEST_VRP): $(LIB_SRC) $(VRP_SRC) src/distance_matrix.c src/rng.c tests/test_vr
 # Benchmarks : -O2 et pas -g (protocole). make test les compile seulement ;
 # benchmarks/run.sh les lance.
 
-$(BENCH): benchmarks/bench.c $(BENCH_SRC) $(LIB_HDR) $(VRP_HDR) | $(BUILD)
+$(BENCH): benchmarks/bench.c $(BENCH_SRC) $(LIB_HDR) $(VRP_HDR) $(LRO_HDR) src/tsplib.h Makefile | $(BUILD)
 	$(CC) $(BENCH_CFLAGS) -o $@ benchmarks/bench.c $(BENCH_SRC) $(LDLIBS)
 
 test: $(LRO) $(TEST_BINS) $(BENCH)
