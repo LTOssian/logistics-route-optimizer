@@ -466,6 +466,13 @@ static void test_cvrplib_tiny(void) {
                              "NODE_COORD_SECTION\n 1 0 0\n 2 3 4\n 2 3 4\n"
                              " 3 1 1\nDEMAND_SECTION\n1 0\n2 4\n3 5\n4 6\nEOF\n");
   expect_true("id en double -> NULL", cvrplib_load(path) == NULL);
+  write_file(path, TINY_HEAD "EDGE_WEIGHT_TYPE : EUC_2D\nCAPACITY : 10\n"
+                             "NODE_COORD_SECTION\n 1 0 0\n 2 3 4\n 3 1 1\n"
+                             " 4 1.5 2\nDEMAND_SECTION\n1 0\n2 4\n2 4\n3 5\nEOF\n");
+  expect_true("demande en double -> NULL", cvrplib_load(path) == NULL);
+  write_file(path, TINY_HEAD "EDGE_WEIGHT_TYPE : EUC_2D\n" TINY_BODY
+                             "DIMENSION : 50\n");
+  expect_true("DIMENSION apres une section -> NULL", cvrplib_load(path) == NULL);
   expect_true("fichier absent -> NULL", cvrplib_load("absent.vrp") == NULL);
   expect_true("chemin NULL -> NULL", cvrplib_load(NULL) == NULL);
   remove(path);

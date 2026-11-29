@@ -76,8 +76,12 @@ CvrpInstance *cvrplib_load(const char *path) {
       const char *colon = strchr(line, ':');
       if (colon == NULL)
         continue;
-      if (strncmp(line, "DIMENSION", 9) == 0)
+      if (strncmp(line, "DIMENSION", 9) == 0) {
+        /* après une section, les tableaux sont déjà alloués à l'ancienne taille */
+        if (x != NULL)
+          goto fail;
         sscanf(colon + 1, "%d", &dimension);
+      }
       else if (strncmp(line, "CAPACITY", 8) == 0)
         sscanf(colon + 1, "%d", &capacity);
       else if (strncmp(line, "EDGE_WEIGHT_TYPE", 16) == 0) {
