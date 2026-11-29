@@ -242,12 +242,21 @@ static int cmd_cvrp(int argc, char **argv) {
       fprintf(stderr, "erreur : valeur manquante apres '%s'\n", argv[i]);
       return 1;
     }
-    if (strcmp(argv[i], "--points") == 0 && !seen_points++)
+    int *seen = NULL;
+    if (strcmp(argv[i], "--points") == 0) {
+      seen = &seen_points;
       ok = parse_int(argv[i + 1], &points);
-    else if (strcmp(argv[i], "--capacity") == 0 && !seen_capacity++)
+    } else if (strcmp(argv[i], "--capacity") == 0) {
+      seen = &seen_capacity;
       ok = parse_int(argv[i + 1], &capacity);
-    else if (strcmp(argv[i], "--seed") == 0 && !seen_seed++)
+    } else if (strcmp(argv[i], "--seed") == 0) {
+      seen = &seen_seed;
       ok = parse_int(argv[i + 1], &seed) && seed >= 0;
+    }
+    if (seen != NULL && (*seen)++) {
+      fprintf(stderr, "erreur : option repetee : '%s'\n", argv[i]);
+      return 1;
+    }
     if (!ok) {
       fprintf(stderr, "erreur : option ou valeur invalide : '%s %s'\n", argv[i],
               argv[i + 1]);
