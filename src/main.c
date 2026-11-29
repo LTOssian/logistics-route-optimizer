@@ -4,6 +4,9 @@
 #include "graph.h"
 #include "points.h"
 #include "tsp.h"
+#include "distance_matrix.h"
+#include "points.h"
+#include "vrp.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +20,8 @@ static void usage(void) {
   printf("                                       plus court chemin\n");
   printf("  tsp <dossier_graphe> --points N [--seed S]\n");
   printf("                                       tournee NN + 2-opt\n");
-  printf("  cvrp                                 (phase 6)\n");
+  printf("  cvrp <dossier_graphe> --points N [--capacity Q] [--seed S]\n");
+  printf("                                       tournees de vehicules\n");
 }
 
 /* strtol et pas atoi : atoi renvoie 0 pour "abc" et 4 pour "4x", sans erreur. */
@@ -120,6 +124,28 @@ static void print_tour(const DistanceMatrix *matrix, const int *tour) {
   printf(" %d\n", matrix->nodes[tour[0]]);
 }
 
+/* Charge <dossier>/edges.csv et <dossier>/nodes.csv. Renvoie NULL et affiche
+ * l'erreur en cas d'échec. */
+static Graph *load_graph_folder(const char *folder) {
+  char edges_path[1024];
+  char nodes_path[1024];
+  if (snprintf(edges_path, sizeof edges_path, "%s/edges.csv", folder) >=
+          (int)sizeof edges_path ||
+      snprintf(nodes_path, sizeof nodes_path, "%s/nodes.csv", folder) >=
+          (int)sizeof nodes_path) {
+    fprintf(stderr, "erreur : chemin trop long\n");
+    return NULL;
+  }
+
+  Graph *graph = graph_load_csv(edges_path);
+  if (graph == NULL || !graph_load_nodes_csv(graph, nodes_path)) {
+    fprintf(stderr, "erreur : impossible de charger '%s'\n", folder);
+    graph_free(graph);
+    return NULL;
+  }
+  return graph;
+}
+
 /* lro tsp <dossier_graphe> --points N [--seed S] */
 static int cmd_tsp(int argc, char **argv) {
   if (argc != 5 && argc != 7) {
@@ -139,22 +165,9 @@ static int cmd_tsp(int argc, char **argv) {
     return 1;
   }
 
-  char edges_path[1024];
-  char nodes_path[1024];
-  if (snprintf(edges_path, sizeof edges_path, "%s/edges.csv", argv[2]) >=
-          (int)sizeof edges_path ||
-      snprintf(nodes_path, sizeof nodes_path, "%s/nodes.csv", argv[2]) >=
-          (int)sizeof nodes_path) {
-    fprintf(stderr, "erreur : chemin trop long\n");
+  Graph *graph = load_graph_folder(argv[2]);
+  if (graph == NULL)
     return 1;
-  }
-
-  Graph *graph = graph_load_csv(edges_path);
-  if (graph == NULL || !graph_load_nodes_csv(graph, nodes_path)) {
-    fprintf(stderr, "erreur : impossible de charger '%s'\n", argv[2]);
-    graph_free(graph);
-    return 1;
-  }
 
   int status = 1;
   int *points = NULL;
@@ -200,9 +213,118 @@ done:
   return status;
 }
 
-static int cmd_cvrp(void) {
-  fprintf(stderr, "lro cvrp : pas encore implemente (phase 6)\n");
-  return 2;
+static void print_total(const char *name, const DistanceMatrix *matrix,
+                        const VrpSolution *solution) {
+  printf("%s : distance = %.2f, vehicules = %d\n", name,
+         vrp_total_distance(matrix, solution), solution->route_count);
+}
+
+static void print_routes(const DistanceMatrix *matrix,
+                         const VrpSolution *solution) {
+  for (int r = 0; r < solution->route_count; r++) {
+    const Route *route = &solution->routes[r];
+    printf("tournee %d (charge %d) : %d", r + 1, route->load, matrix->nodes[0]);
+    for (int k = 0; k < route->count; k++)
+      printf(" -> %d", matrix->nodes[route->clients[k]]);
+    printf(" -> %d\n", matrix->nodes[0]);
+  }
+}
+
+/* lro cvrp <dossier_graphe> --points N [--capacity Q] [--seed S]
+ * Même dépôt que lro tsp : le nœud le plus proche de Bellecour. */
+static int cmd_cvrp(int argc, char **argv) {
+  int points = 0;
+  int capacity = VRP_DEFAULT_CAPACITY;
+  int seed = 42;
+
+  if (argc < 3) {
+    usage();
+    return 1;
+  }
+  for (int i = 3; i < argc; i += 2) {
+    int ok = 0;
+    if (i + 1 >= argc) {
+      fprintf(stderr, "erreur : valeur manquante apres '%s'\n", argv[i]);
+      return 1;
+    }
+    if (strcmp(argv[i], "--points") == 0)
+      ok = parse_int(argv[i + 1], &points);
+    else if (strcmp(argv[i], "--capacity") == 0)
+      ok = parse_int(argv[i + 1], &capacity);
+    else if (strcmp(argv[i], "--seed") == 0)
+      ok = parse_int(argv[i + 1], &seed);
+    if (!ok) {
+      fprintf(stderr, "erreur : option ou valeur invalide : '%s %s'\n", argv[i],
+              argv[i + 1]);
+      return 1;
+    }
+  }
+  if (points < 1) {
+    fprintf(stderr, "erreur : --points doit etre >= 1\n");
+    return 1;
+  }
+  /* une demande vaut au plus VRP_MAX_DEMAND : avec une capacité plus petite,
+   * un client pourrait ne tenir dans aucun véhicule, selon le tirage */
+  if (capacity < VRP_MAX_DEMAND) {
+    fprintf(stderr, "erreur : --capacity doit etre >= %d\n", VRP_MAX_DEMAND);
+    return 1;
+  }
+
+  int code = 1;
+  int *picked = NULL;
+  int *demand = NULL;
+  DistanceMatrix *matrix = NULL;
+  VrpSolution *solution = NULL;
+  Graph *graph = load_graph_folder(argv[2]);
+  if (graph == NULL)
+    return 1;
+
+  int depot = nearest_node(graph, DEPOT_LAT, DEPOT_LON);
+  if (points > graph->node_count - 1) {
+    fprintf(stderr, "erreur : --points doit etre entre 1 et %d\n",
+            graph->node_count - 1);
+    goto done;
+  }
+
+  picked = pick_points(graph->node_count, depot, points, (uint64_t)seed);
+  /* graine + 1 : avec la même graine, les demandes suivraient la suite de
+   * tirages des points, et dépendraient donc du numéro du nœud (sur
+   * lyon_1000, chaque demande valait 1 + id % 10). */
+  demand = vrp_make_demands(points, (uint64_t)seed + 1);
+  if (picked == NULL || demand == NULL) {
+    fprintf(stderr, "erreur : tirage des points impossible\n");
+    goto done;
+  }
+  matrix = distance_matrix_compute(graph, picked, points + 1);
+  if (matrix == NULL) {
+    fprintf(stderr, "erreur : calcul de la matrice impossible\n");
+    goto done;
+  }
+  solution = vrp_clarke_wright(matrix, demand, capacity);
+  if (solution == NULL) {
+    fprintf(stderr,
+            "erreur : Clarke & Wright a echoue (point inatteignable ou memoire)\n");
+    goto done;
+  }
+
+  printf("clients = %d, capacite = %d, graine = %d, depot = %d\n", points,
+         capacity, seed, depot);
+  print_total("clarke_wright", matrix, solution);
+  if (!vrp_or_opt(matrix, demand, capacity, solution)) {
+    fprintf(stderr, "erreur : Or-opt a echoue\n");
+    goto done;
+  }
+  print_total("or_opt", matrix, solution);
+  print_routes(matrix, solution);
+  code = 0;
+
+done:
+  vrp_solution_free(solution);
+  distance_matrix_free(matrix);
+  free(demand);
+  free(picked);
+  graph_free(graph);
+  return code;
 }
 
 int main(int argc, char **argv) {
@@ -215,7 +337,7 @@ int main(int argc, char **argv) {
   if (strcmp(argv[1], "tsp") == 0)
     return cmd_tsp(argc, argv);
   if (strcmp(argv[1], "cvrp") == 0)
-    return cmd_cvrp();
+    return cmd_cvrp(argc, argv);
 
   fprintf(stderr, "commande inconnue : %s\n", argv[1]);
   usage();
