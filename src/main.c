@@ -32,6 +32,8 @@ static void usage(void) {
   printf("                                       tournée NN + 2-opt\n");
   printf("  cvrp <dossier_graphe> --points N [--capacity Q] [--seed S]\n");
   printf("                                       tournées de véhicules\n");
+  printf("  ... --export <fichier.csv>           (en dernier) nœuds à tracer\n");
+  printf("                                       avec scripts/plot_route.py\n");
 }
 
 /* strtol et pas atoi : atoi renvoie 0 pour "abc" et 4 pour "4x", sans erreur. */
@@ -46,8 +48,44 @@ static int parse_int(const char *text, int *out) {
   return 1;
 }
 
+/* --export <fichier> est toujours la dernière option : on la retire de argv
+ * avant l'analyse habituelle de chaque commande. Renvoie le chemin ou NULL. */
+static const char *take_export(int *argc, char **argv) {
+  if (*argc >= 4 && strcmp(argv[*argc - 2], "--export") == 0) {
+    *argc -= 2;
+    return argv[*argc + 1];
+  }
+  return NULL;
+}
+
+/* Fichier lu par scripts/plot_route.py : une ligne par nœud à tracer. */
+static FILE *export_open(const char *path) {
+  FILE *file = fopen(path, "w");
+  if (file == NULL)
+    fprintf(stderr, "erreur : impossible d'écrire '%s'\n", path);
+  else
+    fprintf(file, "couche,ordre,noeud\n");
+  return file;
+}
+
+static void export_nodes(FILE *file, const char *layer, const int *nodes,
+                         int count) {
+  for (int i = 0; i < count; i++)
+    fprintf(file, "%s,%d,%d\n", layer, i, nodes[i]);
+}
+
+/* fclose signale aussi les erreurs d'écriture (disque plein, par exemple) */
+static int export_close(FILE *file, const char *path) {
+  if (ferror(file) | fclose(file)) {
+    fprintf(stderr, "erreur : écriture de '%s' incomplète\n", path);
+    return 0;
+  }
+  return 1;
+}
+
 /* lro path <graphe.csv> <source> <cible> [--astar <nodes.csv>] */
 static int cmd_path(int argc, char **argv) {
+  const char *export_path = take_export(&argc, argv);
   if (argc != 5 && argc != 7) {
     usage();
     return 1;
@@ -124,6 +162,20 @@ static int cmd_path(int argc, char **argv) {
       printf("%d", path[i]);
     }
     printf("\n");
+
+    /* « traites » : les nœuds comptés par « nœuds traités », la zone
+     * explorée par l'algorithme */
+    FILE *file = (export_path != NULL) ? export_open(export_path) : NULL;
+    if (export_path != NULL && file == NULL)
+      code = 1;
+    if (file != NULL) {
+      for (int node = 0, k = 0; node < graph->node_count; node++)
+        if (result->closed[node])
+          fprintf(file, "traites,%d,%d\n", k++, node);
+      export_nodes(file, "chemin", path, length);
+      if (!export_close(file, export_path))
+        code = 1;
+    }
   }
 
   free(path);
@@ -163,6 +215,7 @@ static Graph *load_graph_folder(const char *folder) {
 
 /* lro tsp <dossier_graphe> --points N [--seed S] */
 static int cmd_tsp(int argc, char **argv) {
+  const char *export_path = take_export(&argc, argv);
   if (argc != 5 && argc != 7) {
     usage();
     return 1;
@@ -188,6 +241,7 @@ static int cmd_tsp(int argc, char **argv) {
   int *points = NULL;
   DistanceMatrix *matrix = NULL;
   int *tour = NULL;
+  int *nn_nodes = NULL;
 
   int depot = nearest_node(graph, DEPOT_LAT, DEPOT_LON);
   points = pick_points(graph->node_count, depot, client_count, (uint64_t)seed);
@@ -213,6 +267,12 @@ static int cmd_tsp(int argc, char **argv) {
          client_count, seed);
   printf("matrice = %.3f ms\n", matrix_ms);
   printf("plus proche voisin = %.2f m (%.3f ms)\n", nn, nn_ms);
+  /* 2-opt modifie la tournée : on garde NN, en nœuds du graphe, pour l'export */
+  nn_nodes = malloc(sizeof(int) * (size_t)n);
+  if (nn_nodes == NULL)
+    goto done;
+  for (int i = 0; i < n; i++)
+    nn_nodes[i] = matrix->nodes[tour[i]];
   start = now_ms();
   int exchanges = tsp_two_opt(matrix->data, n, tour);
   double opt_ms = now_ms() - start;
@@ -230,7 +290,23 @@ static int cmd_tsp(int argc, char **argv) {
   print_tour(matrix, tour);
   status = 0;
 
+  if (export_path != NULL) {
+    FILE *file = export_open(export_path);
+    if (file == NULL) {
+      status = 1;
+      goto done;
+    }
+    export_nodes(file, "clients", matrix->nodes, n);
+    export_nodes(file, "nn", nn_nodes, n);
+    for (int i = 0; i < n; i++)
+      nn_nodes[i] = matrix->nodes[tour[i]]; /* réutilisé pour 2-opt */
+    export_nodes(file, "2opt", nn_nodes, n);
+    if (!export_close(file, export_path))
+      status = 1;
+  }
+
 done:
+  free(nn_nodes);
   free(tour);
   distance_matrix_free(matrix);
   free(points);
@@ -258,6 +334,7 @@ static void print_routes(const DistanceMatrix *matrix,
 /* lro cvrp <dossier_graphe> --points N [--capacity Q] [--seed S]
  * Même dépôt que lro tsp : le nœud le plus proche de Bellecour. */
 static int cmd_cvrp(int argc, char **argv) {
+  const char *export_path = take_export(&argc, argv);
   int points = 0;
   int capacity = VRP_DEFAULT_CAPACITY;
   int seed = 42;
@@ -359,6 +436,28 @@ static int cmd_cvrp(int argc, char **argv) {
   print_total("or_opt", matrix, solution, now_ms() - start);
   print_routes(matrix, solution);
   code = 0;
+
+  /* une couche par tournée, dépôt au début et à la fin */
+  if (export_path != NULL) {
+    FILE *file = export_open(export_path);
+    if (file == NULL) {
+      code = 1;
+      goto done;
+    }
+    export_nodes(file, "clients", matrix->nodes, matrix->size);
+    for (int r = 0; r < solution->route_count; r++) {
+      const Route *route = &solution->routes[r];
+      char layer[32];
+      snprintf(layer, sizeof layer, "tournee_%d", r + 1);
+      fprintf(file, "%s,0,%d\n", layer, matrix->nodes[0]);
+      for (int k = 0; k < route->count; k++)
+        fprintf(file, "%s,%d,%d\n", layer, k + 1,
+                matrix->nodes[route->clients[k]]);
+      fprintf(file, "%s,%d,%d\n", layer, route->count + 1, matrix->nodes[0]);
+    }
+    if (!export_close(file, export_path))
+      code = 1;
+  }
 
 done:
   vrp_solution_free(solution);

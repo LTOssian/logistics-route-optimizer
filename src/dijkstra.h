@@ -28,6 +28,8 @@ typedef struct DijkstraResult {
   double *distances;    /**< distances[index] = distance minimale source -> index. */
   int *previous;        /**< previous[index] = nœud précédent, -1 pour la source. */
   int settled_count;    /**< nombre de nœuds extraits et fermés (settled). */
+  int *closed;          /**< closed[index] = 1 si le nœud a été traité ; sert
+                             à tracer la zone explorée (lro --export). */
 } DijkstraResult;
 
 /**
