@@ -108,10 +108,17 @@ static int cmd_path(int argc, char **argv) {
     code = 1;
   } else {
     printf("distance = %.2f m\n", result->distances[target]);
-    printf("settled = %d\n", result->settled_count);
+    printf("noeuds traites = %d\n", result->settled_count);
     printf("temps = %.3f ms\n", elapsed);
-    printf("chemin = ");
+    /* un chemin en ville compte des dizaines de nœuds : au-delà de 12, on
+     * montre le début et la fin, pour que la cible reste visible à l'écran */
+    printf("chemin (%d noeuds) = ", length);
     for (int i = 0; i < length; i++) {
+      if (length > 12 && i == 5) {
+        printf(" -> ...");
+        i = length - 6;
+        continue;
+      }
       if (i > 0)
         printf(" -> ");
       printf("%d", path[i]);
