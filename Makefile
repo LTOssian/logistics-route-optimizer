@@ -34,8 +34,10 @@ $(BUILD):
 LRO_SRC  = src/distance_matrix.c src/points.c src/rng.c src/tsp.c
 LRO_HDR  = src/distance_matrix.h src/points.h src/rng.h src/tsp.h
 
+# lro en -O2 : les temps affichés en démo sont comparables aux benchmarks ;
+# -g reste pour valgrind.
 $(LRO): src/main.c $(LIB_SRC) $(VRP_SRC) $(LRO_SRC) $(LIB_HDR) $(VRP_HDR) $(LRO_HDR) | $(BUILD)
-	$(CC) $(CFLAGS) -Isrc -o $@ src/main.c $(LIB_SRC) $(VRP_SRC) $(LRO_SRC) $(LDLIBS)
+	$(CC) $(CFLAGS) -O2 -Isrc -o $@ src/main.c $(LIB_SRC) $(VRP_SRC) $(LRO_SRC) $(LDLIBS)
 
 $(TEST_GRAPH): src/graph.c tests/test_graph.c src/graph.h | $(BUILD)
 	$(CC) $(CFLAGS) -Isrc -o $@ src/graph.c tests/test_graph.c
