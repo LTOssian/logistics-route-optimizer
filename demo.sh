@@ -4,27 +4,41 @@
 #   ./demo.sh                 pause avant chaque étape (Entrée pour continuer)
 #   DEMO_PAUSE=0 ./demo.sh    sans pause, pour enregistrer la vidéo de secours
 #
-# Tout passe par l'image Docker du projet : mêmes binaires et mêmes tirages
-# (graine 42) que dans les benchmarks. Si docker compose ne marche pas sur le
-# poste, remplacer la commande de lancement :
-#   LRO_RUN="docker run --rm -v $PWD:/work -w /work lro-dev:2" ./demo.sh
+# Chaque commande tourne dans l'image Docker du projet (lro-dev:2), déjà
+# construite : pas besoin d'internet pendant la démo. Avant la soutenance :
+#   docker compose build && docker compose run --rm dev make
 set -e
 cd "$(dirname "$0")"
 
-RUN=${LRO_RUN:-docker compose run --rm dev}
+IMAGE=lro-dev:2
 BELLECOUR=285 # nœud le plus proche de la place Bellecour (dépôt), lyon_4000
 PART_DIEU=5135 # nœud le plus proche de la gare Part-Dieu, lyon_4000
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "erreur : docker introuvable, lancer la video de secours" >&2
+  exit 1
+fi
+if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  echo "erreur : image $IMAGE absente, lancer d'abord : docker compose build" >&2
+  exit 1
+fi
+# docker run plutôt que docker compose run : compose reconstruirait l'image à
+# chaque appel (pull_policy: build), ce qui demande le réseau.
+RUN="docker run --rm -u $(id -u):$(id -g) -v $(pwd):/work -w /work $IMAGE"
 
 step() {
   title=$1
   shift
   printf '\n== %s\n$ lro %s\n' "$title" "$*"
   if [ "${DEMO_PAUSE:-1}" = 1 ]; then
-    printf '(Entrée) '
-    read -r _
+    printf '(Entree) '
+    read -r _ || true
   fi
-  # les chemins et les tournées sont longs : on coupe à la largeur de l'écran
-  $RUN ./build/lro "$@" | cut -c1-110
+  # pas de pipe : un échec de lro doit arrêter la démo, pas passer inaperçu
+  if ! $RUN ./build/lro "$@"; then
+    echo "ECHEC de l'etape : passer a la video de secours" >&2
+    exit 1
+  fi
 }
 
 $RUN make -s build/lro
