@@ -29,9 +29,9 @@ static void usage(void) {
   printf("  path <graphe.csv> <source> <cible> [--astar <nodes.csv>]\n");
   printf("                                       plus court chemin\n");
   printf("  tsp <dossier_graphe> --points N [--seed S]\n");
-  printf("                                       tournee NN + 2-opt\n");
+  printf("                                       tournée NN + 2-opt\n");
   printf("  cvrp <dossier_graphe> --points N [--capacity Q] [--seed S]\n");
-  printf("                                       tournees de vehicules\n");
+  printf("                                       tournées de véhicules\n");
 }
 
 /* strtol et pas atoi : atoi renvoie 0 pour "abc" et 4 pour "4x", sans erreur. */
@@ -65,7 +65,7 @@ static int cmd_path(int argc, char **argv) {
   int source;
   int target;
   if (!parse_int(argv[3], &source) || !parse_int(argv[4], &target)) {
-    fprintf(stderr, "erreur : source et cible doivent etre des entiers\n");
+    fprintf(stderr, "erreur : source et cible doivent être des entiers\n");
     return 1;
   }
 
@@ -77,7 +77,7 @@ static int cmd_path(int argc, char **argv) {
 
   if (source < 0 || source >= graph->node_count || target < 0 ||
       target >= graph->node_count) {
-    fprintf(stderr, "erreur : un noeud est hors bornes (attendu : 0 a %d)\n",
+    fprintf(stderr, "erreur : un nœud est hors bornes (attendu : 0 à %d)\n",
             graph->node_count - 1);
     graph_free(graph);
     return 1;
@@ -95,7 +95,7 @@ static int cmd_path(int argc, char **argv) {
                                : dijkstra_query(graph, source, target);
   double elapsed = now_ms() - start;
   if (result == NULL) {
-    fprintf(stderr, "erreur : le calcul a echoue\n");
+    fprintf(stderr, "erreur : le calcul a échoué\n");
     graph_free(graph);
     return 1;
   }
@@ -108,11 +108,11 @@ static int cmd_path(int argc, char **argv) {
     code = 1;
   } else {
     printf("distance = %.2f m\n", result->distances[target]);
-    printf("noeuds traites = %d\n", result->settled_count);
+    printf("nœuds traités = %d\n", result->settled_count);
     printf("temps = %.3f ms\n", elapsed);
     /* un chemin en ville compte des dizaines de nœuds : au-delà de 12, on
      * montre le début et la fin, pour que la cible reste visible à l'écran */
-    printf("chemin (%d noeuds) = ", length);
+    printf("chemin (%d nœuds) = ", length);
     for (int i = 0; i < length; i++) {
       if (length > 12 && i == 5) {
         printf(" -> ...");
@@ -133,7 +133,7 @@ static int cmd_path(int argc, char **argv) {
 }
 
 static void print_tour(const DistanceMatrix *matrix, const int *tour) {
-  printf("tournee =");
+  printf("tournée =");
   for (int i = 0; i < matrix->size; i++)
     printf(" %d", matrix->nodes[tour[i]]);
   printf(" %d\n", matrix->nodes[tour[0]]);
@@ -192,7 +192,7 @@ static int cmd_tsp(int argc, char **argv) {
   int depot = nearest_node(graph, DEPOT_LAT, DEPOT_LON);
   points = pick_points(graph->node_count, depot, client_count, (uint64_t)seed);
   if (points == NULL) {
-    fprintf(stderr, "erreur : --points doit etre < %d\n", graph->node_count);
+    fprintf(stderr, "erreur : --points doit être < %d\n", graph->node_count);
     goto done;
   }
   double start = now_ms();
@@ -203,13 +203,13 @@ static int cmd_tsp(int argc, char **argv) {
                           : NULL;
   double nn_ms = now_ms() - start;
   if (tour == NULL) {
-    fprintf(stderr, "erreur : calcul impossible (memoire)\n");
+    fprintf(stderr, "erreur : calcul impossible (mémoire)\n");
     goto done;
   }
 
   int n = matrix->size;
   double nn = tsp_tour_length(matrix->data, n, tour);
-  printf("points = %d (depot %d + %d clients), graine = %d\n", n, depot,
+  printf("points = %d (dépôt %d + %d clients), graine = %d\n", n, depot,
          client_count, seed);
   printf("matrice = %.3f ms\n", matrix_ms);
   printf("plus proche voisin = %.2f m (%.3f ms)\n", nn, nn_ms);
@@ -217,14 +217,14 @@ static int cmd_tsp(int argc, char **argv) {
   int exchanges = tsp_two_opt(matrix->data, n, tour);
   double opt_ms = now_ms() - start;
   double improved = tsp_tour_length(matrix->data, n, tour);
-  printf("2-opt = %.2f m, %d echanges (%.3f ms)\n", improved, exchanges,
+  printf("2-opt = %.2f m, %d échanges (%.3f ms)\n", improved, exchanges,
          opt_ms);
   if (n <= TSP_HELD_KARP_MAX) {
     start = now_ms();
     double optimum = tsp_held_karp(matrix->data, n);
     double hk_ms = now_ms() - start;
     if (optimum > 0.0)
-      printf("optimum (Held-Karp) = %.2f m, ecart = %.2f %% (%.3f ms)\n",
+      printf("optimum (Held-Karp) = %.2f m, écart = %.2f %% (%.3f ms)\n",
              optimum, 100.0 * (improved - optimum) / optimum, hk_ms);
   }
   print_tour(matrix, tour);
@@ -240,7 +240,7 @@ done:
 
 static void print_total(const char *name, const DistanceMatrix *matrix,
                         const VrpSolution *solution, double ms) {
-  printf("%s : distance = %.2f m, vehicules = %d (%.3f ms)\n", name,
+  printf("%s : distance = %.2f m, véhicules = %d (%.3f ms)\n", name,
          vrp_total_distance(matrix, solution), solution->route_count, ms);
 }
 
@@ -248,7 +248,7 @@ static void print_routes(const DistanceMatrix *matrix,
                          const VrpSolution *solution) {
   for (int r = 0; r < solution->route_count; r++) {
     const Route *route = &solution->routes[r];
-    printf("tournee %d (charge %d) : %d", r + 1, route->load, matrix->nodes[0]);
+    printf("tournée %d (charge %d) : %d", r + 1, route->load, matrix->nodes[0]);
     for (int k = 0; k < route->count; k++)
       printf(" -> %d", matrix->nodes[route->clients[k]]);
     printf(" -> %d\n", matrix->nodes[0]);
@@ -271,7 +271,7 @@ static int cmd_cvrp(int argc, char **argv) {
   for (int i = 3; i < argc; i += 2) {
     int ok = 0;
     if (i + 1 >= argc) {
-      fprintf(stderr, "erreur : valeur manquante apres '%s'\n", argv[i]);
+      fprintf(stderr, "erreur : valeur manquante après '%s'\n", argv[i]);
       return 1;
     }
     int *seen = NULL;
@@ -286,7 +286,7 @@ static int cmd_cvrp(int argc, char **argv) {
       ok = parse_int(argv[i + 1], &seed) && seed >= 0;
     }
     if (seen != NULL && (*seen)++) {
-      fprintf(stderr, "erreur : option repetee : '%s'\n", argv[i]);
+      fprintf(stderr, "erreur : option répétée : '%s'\n", argv[i]);
       return 1;
     }
     if (!ok) {
@@ -296,13 +296,13 @@ static int cmd_cvrp(int argc, char **argv) {
     }
   }
   if (points < 1) {
-    fprintf(stderr, "erreur : --points doit etre >= 1\n");
+    fprintf(stderr, "erreur : --points doit être >= 1\n");
     return 1;
   }
   /* une demande vaut au plus VRP_MAX_DEMAND : avec une capacité plus petite,
    * un client pourrait ne tenir dans aucun véhicule, selon le tirage */
   if (capacity < VRP_MAX_DEMAND) {
-    fprintf(stderr, "erreur : --capacity doit etre >= %d\n", VRP_MAX_DEMAND);
+    fprintf(stderr, "erreur : --capacity doit être >= %d\n", VRP_MAX_DEMAND);
     return 1;
   }
 
@@ -317,7 +317,7 @@ static int cmd_cvrp(int argc, char **argv) {
 
   int depot = nearest_node(graph, DEPOT_LAT, DEPOT_LON);
   if (points > graph->node_count - 1) {
-    fprintf(stderr, "erreur : --points doit etre entre 1 et %d\n",
+    fprintf(stderr, "erreur : --points doit être entre 1 et %d\n",
             graph->node_count - 1);
     goto done;
   }
@@ -343,17 +343,17 @@ static int cmd_cvrp(int argc, char **argv) {
   double cw_ms = now_ms() - start;
   if (solution == NULL) {
     fprintf(stderr,
-            "erreur : Clarke & Wright a echoue (point inatteignable ou memoire)\n");
+            "erreur : Clarke & Wright a échoué (point inatteignable ou mémoire)\n");
     goto done;
   }
 
-  printf("clients = %d, capacite = %d, graine = %d, depot = %d\n", points,
+  printf("clients = %d, capacité = %d, graine = %d, dépôt = %d\n", points,
          capacity, seed, depot);
   printf("matrice = %.3f ms\n", matrix_ms);
   print_total("clarke_wright", matrix, solution, cw_ms);
   start = now_ms();
   if (!vrp_or_opt(matrix, demand, capacity, solution)) {
-    fprintf(stderr, "erreur : Or-opt a echoue\n");
+    fprintf(stderr, "erreur : Or-opt a échoué\n");
     goto done;
   }
   print_total("or_opt", matrix, solution, now_ms() - start);

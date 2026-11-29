@@ -73,7 +73,7 @@ static FILE *open_csv(const char *name, const char *header) {
   snprintf(path, sizeof path, RESULTS "%s", name);
   FILE *file = fopen(path, "w");
   if (file == NULL)
-    fail("impossible d'ecrire dans benchmarks/results/");
+    fail("impossible d'écrire dans benchmarks/results/");
   fprintf(file, "%s\n", header);
   return file;
 }
@@ -85,7 +85,7 @@ static Graph *load_lyon(int radius) {
   snprintf(nodes, sizeof nodes, "data/osm/lyon_%d/nodes.csv", radius);
   Graph *graph = graph_load_csv(edges);
   if (graph == NULL || !graph_load_nodes_csv(graph, nodes))
-    fail("impossible de charger les donnees de Lyon");
+    fail("impossible de charger les données de Lyon");
   return graph;
 }
 
@@ -124,7 +124,7 @@ static DijkstraResult *run_algo(int algo, const Graph *graph, int s, int t) {
 
 static void bench_shortest_path(void) {
   FILE *csv = open_csv("b1_plus_court_chemin.csv",
-                       "R,noeuds,aretes,algo,temps_ms_par_requete,"
+                       "R,nœuds,aretes,algo,temps_ms_par_requete,"
                        "settled_moyen");
   for (int g = 0; g < RADIUS_COUNT; g++) {
     Graph *graph = load_lyon(RADII[g]);
@@ -153,7 +153,7 @@ static void bench_shortest_path(void) {
           if (algo == 0 && r == 0)
             reference[p] = d;
           else if (!same_distance(d, reference[p]))
-            fail("deux algorithmes donnent des distances differentes");
+            fail("deux algorithmes donnent des distances différentes");
           if (r == 0)
             settled += result->settled_count;
           dijkstra_result_free(result);
@@ -239,7 +239,7 @@ static void tsp_rows(FILE *csv, const char *instance, const double *d, int n,
   double nn_length = tsp_tour_length(d, n, tour);
   double opt_length = tsp_tour_length(d, n, work);
   if (!tsp_tour_is_valid(n, work))
-    fail("tournee 2-opt invalide");
+    fail("tournée 2-opt invalide");
 
   double nn_us = 1000.0 * median(nn_times, REPEATS);
   double opt_us = 1000.0 * median(opt_times, REPEATS);
@@ -360,8 +360,8 @@ static void cvrp_rows(FILE *csv, const char *instance,
 }
 
 static void bench_cvrp(void) {
-  FILE *csv = open_csv("b4_cvrp.csv", "instance,clients,capacite,methode,"
-                                      "distance,vehicules,ecart_pct,temps_us");
+  FILE *csv = open_csv("b4_cvrp.csv", "instance,clients,capacité,methode,"
+                                      "distance,véhicules,ecart_pct,temps_us");
 
   CvrpInstance *instance = cvrplib_load("data/cvrplib/A-n32-k5.vrp");
   if (instance == NULL)
@@ -377,7 +377,7 @@ static void bench_cvrp(void) {
     /* graine + 1, comme lro cvrp : demandes indépendantes des points */
     int *demand = vrp_make_demands(SIZES[k], SEED + 1);
     if (demand == NULL)
-      fail("memoire");
+      fail("mémoire");
     cvrp_rows(csv, "lyon_4000", m, demand, VRP_DEFAULT_CAPACITY, 0.0);
     free(demand);
     distance_matrix_free(m);
@@ -392,6 +392,6 @@ int main(void) {
   bench_matrix();
   bench_tsp();
   bench_cvrp();
-  printf("resultats dans " RESULTS "\n");
+  printf("résultats dans " RESULTS "\n");
   return 0;
 }
