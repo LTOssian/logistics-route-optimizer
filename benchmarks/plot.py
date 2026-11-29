@@ -93,18 +93,20 @@ def b1_settled():
     ax.set_xlabel("nœuds du graphe")
     ax.set_ylabel("nœuds traités par requête (moyenne)")
     ax.legend(loc="upper left")
-    ax.set_xlim(right=ax.get_xlim()[1] * 1.35)
+    ax.set_xlim(0, max(xs) * 1.3)
     save(fig, "b1_noeuds_traites.png")
 
 
 def b2_matrix():
     rows = read("b2_matrice.csv")
+    nodes = next(r["noeuds"] for r in read("b1_plus_court_chemin.csv")
+                 if r["R"] == "4000")
     xs = [int(r["clients"]) for r in rows]
     ys = [float(r["temps_ms"]) for r in rows]
     fig, ax = plt.subplots(figsize=(8, 4.5))
     ax.plot(xs, ys, marker="o", color=BLUE)
     label_end(ax, xs[-1], ys[-1], f"{ys[-1]:.0f} ms")
-    ax.set_xlabel("clients N (lyon_4000, 5 344 nœuds)")
+    ax.set_xlabel(f"clients N (lyon_4000, {nodes} nœuds)")
     ax.set_ylabel("temps de la matrice (ms)")
     ax.set_ylim(bottom=0)
     save(fig, "b2_matrice.png")
@@ -119,9 +121,11 @@ def tradeoff():
               "TSP (berlin52)", BLUE, "o"),
              (vrp, ["clarke_wright", "cw_oropt"], ["Clarke & Wright", "+ Or-opt"],
               "CVRP (A-n32-k5)", ORANGE, "s")]
+    all_x = []
     for data, keys, names, label, color, marker in pairs:
-        xs = [1000.0 * float(data[k]["temps_ms"]) for k in keys]  # en µs
+        xs = [float(data[k]["temps_us"]) for k in keys]
         ys = [float(data[k]["ecart_pct"]) for k in keys]
+        all_x += xs
         ax.plot(xs, ys, marker=marker, color=color, label=label)
         for x, y, name in zip(xs, ys, names):
             ax.annotate(f"{name}\n{y:.1f} %", (x, y), xytext=(8, 4),
@@ -129,7 +133,7 @@ def tradeoff():
     ax.set_xscale("log")
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
         lambda v, _: f"{v:g}"))
-    ax.set_xlim(0.7, 60)
+    ax.set_xlim(min(all_x) / 2, max(all_x) * 3)  # place pour les étiquettes
     ax.set_xlabel("temps de calcul (µs, échelle log)")
     ax.set_ylabel("écart à l'optimum publié (%)")
     ax.set_ylim(bottom=0)
