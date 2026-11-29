@@ -18,7 +18,7 @@ src/
 ├── dijkstra.{h,c}   3 versions : naive O(V²), tas, query (arrêt à la cible)
 ├── astar.{h,c}      A* avec heuristique Haversine
 ├── rng.{h,c}        générateur aléatoire xorshift64 (graine fixe)
-└── main.c           programme `lro` : path [--astar] (tsp, cvrp à venir)
+└── main.c           programme `lro` : path [--astar], tsp, cvrp
 tests/
 ├── test_graph.c  test_heap.c  test_rng.c  test_dijkstra.c
 ├── test_astar.c  compare A* à Dijkstra sur toy1, graphe aléatoire et Lyon
@@ -227,7 +227,7 @@ Points faibles connus : `rng_next` et `rng_double` ne vérifient pas `NULL` (#17
 - `main` regarde `argv[1]` et appelle `cmd_path`, `cmd_tsp` ou `cmd_cvrp`.
 - `cmd_tsp` et `cmd_cvrp` sont des squelettes qui renvoient 2 : les phases 5 et 6 n'ont qu'à remplir leur fonction, sans conflit sur le reste du fichier.
 - Codes de retour : 0 si tout va bien, 1 en cas d'erreur ou s'il n'y a pas de chemin, 2 si la commande n'est pas encore codée. `make test` vérifie aussi la sortie de `lro path` sur le graphe jouet.
-- La source et la cible sont lues par `parse_node`, qui utilise `strtol` : `abc` et `4x` donnent une erreur, alors qu'`atoi` les aurait lus comme 0 et 4.
+- La source et la cible sont lues par `parse_int`, qui utilise `strtol` : `abc` et `4x` donnent une erreur, alors qu'`atoi` les aurait lus comme 0 et 4.
 - `--astar <nodes.csv>` : `cmd_path` charge les coordonnées après avoir vérifié les bornes, puis appelle `astar` à la place de `dijkstra_query`.
 
 ---
@@ -334,7 +334,7 @@ Le résultat se libère avec `dijkstra_result_free` et le chemin se reconstruit 
 
 #### La commande
 
-`cmd_path` accepte `lro path <edges.csv> <source> <cible> [--astar <nodes.csv>]` : `argc` vaut 5 ou 7. `parse_node` lit la source et la cible avec `strtol`, qui refuse `abc` et `4x`. Après la vérification des bornes, l'option `--astar` charge les coordonnées avec `graph_load_nodes_csv`.
+`cmd_path` accepte `lro path <edges.csv> <source> <cible> [--astar <nodes.csv>]` : `argc` vaut 5 ou 7. `parse_int` lit la source et la cible avec `strtol`, qui refuse `abc` et `4x`. Après la vérification des bornes, l'option `--astar` charge les coordonnées avec `graph_load_nodes_csv`.
 
 Sans l'option, `cmd_path` appelle `dijkstra_query`. Avec, il appelle `astar`. La sortie est la même (distance, nœuds fermés, chemin), ce qui permet de comparer les deux algorithmes sur la même paire.
 
