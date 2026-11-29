@@ -68,6 +68,14 @@ docker compose run --rm dev ./build/lro path data/toy/toy1.csv 0 4
 docker compose run --rm dev ./build/lro path data/toy/toy1.csv 0 4 --astar data/toy/toy1_nodes.csv
 ```
 
+## Benchmarks
+
+```sh
+docker compose run --rm -e HOST_CPU="<processeur>" dev sh benchmarks/run.sh
+```
+
+Compile `build/bench` en `-O2`, écrit les mesures dans `benchmarks/results/*.csv`, trace les figures dans `benchmarks/figures/` et note l'environnement dans `benchmarks/ENV.md`. Protocole : 5 répétitions, médiane, `CLOCK_MONOTONIC`, graine 42. Durée : une quinzaine de secondes.
+
 ## Données de Lyon
 
 Les graphes sont déjà dans `data/osm/lyon_<R>/` : carrés de demi-côté R = 500, 1000, 2000 et 4000 m autour de Bellecour, réseau « drive ». Le graphe est non orienté : les sens uniques sont ignorés. Chaque dossier contient `edges.csv`, `nodes.csv` et `meta.txt` (paramètres, tailles, corrections appliquées).
