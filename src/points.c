@@ -47,7 +47,7 @@ int *pick_points(int node_count, int depot, int client_count, uint64_t seed) {
   points[0] = depot;
   taken[depot] = 1;
 
-  
+
   int count = 1;
   while (count <= client_count) {
     int candidate = rng_int(&rng, node_count);

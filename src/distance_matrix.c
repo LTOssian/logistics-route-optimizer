@@ -41,7 +41,7 @@ DistanceMatrix *distance_matrix_compute(const Graph *graph, const int *nodes,
 
     dijkstra_result_free(result);
   }
-  
+
   for (int i = 0; i < size; i++) {
     for (int j = i + 1; j < size; j++) {
       double a = matrix->data[i * size + j];
