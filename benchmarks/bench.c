@@ -26,8 +26,6 @@
 #define REPEATS 5
 #define SEED 42
 #define PAIRS 100
-#define DEPOT_LAT 45.7578
-#define DEPOT_LON 4.832
 #define BERLIN52_OPTIMUM 7542.0 /* voir data/tsplib/README.md */
 #define A_N32_K5_OPTIMUM 784.0  /* voir data/cvrplib/README.md */
 #define RESULTS "benchmarks/results/"
@@ -55,6 +53,14 @@ static int compare_double(const void *a, const void *b) {
 static double median(double *values, int count) {
   qsort(values, (size_t)count, sizeof(double), compare_double);
   return values[count / 2];
+}
+
+/* Même distance à 1e-9 près ; deux infinis sont égaux (cible inatteignable).
+ * Sans ce cas, inf - inf donnerait NaN et la comparaison passerait. */
+static int same_distance(double a, double b) {
+  if (isinf(a) || isinf(b))
+    return isinf(a) && isinf(b);
+  return fabs(a - b) <= 1e-9 * fmax(1.0, fabs(a));
 }
 
 static void fail(const char *message) {
@@ -146,7 +152,7 @@ static void bench_shortest_path(void) {
           double d = result->distances[targets[p]];
           if (algo == 0 && r == 0)
             reference[p] = d;
-          else if (fabs(d - reference[p]) > 1e-9 * fmax(1.0, d))
+          else if (!same_distance(d, reference[p]))
             fail("deux algorithmes donnent des distances differentes");
           if (r == 0)
             settled += result->settled_count;

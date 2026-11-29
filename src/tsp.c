@@ -1,6 +1,6 @@
 #include "tsp.h"
 #include <stdlib.h>
-#include <math.h>   
+#include <math.h>
 
 double tsp_tour_length(const double *d, int n, const int *tour) {
   if (d == NULL || tour == NULL || n < 1)

@@ -11,7 +11,7 @@
  * commence par 0, et on revient à 0 à la fin.
  */
 
- /**
+/**
  * @brief Seuil relatif d'amélioration de 2-opt.
  *
  * Un échange n'est accepté que si son gain dépasse `TSP_EPSILON` multiplié par

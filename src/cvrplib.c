@@ -41,6 +41,7 @@ CvrpInstance *cvrplib_load(const char *path) {
   double *x = NULL;
   double *y = NULL;
   int *demand = NULL;
+  int *seen = NULL; /* bit 1 : coordonnées lues, bit 2 : demande lue */
   int dimension = 0;
   int capacity = 0;
   int euclidean = 0;
@@ -59,7 +60,8 @@ CvrpInstance *cvrplib_load(const char *path) {
         x = calloc((size_t)dimension, sizeof(double));
         y = calloc((size_t)dimension, sizeof(double));
         demand = calloc((size_t)dimension, sizeof(int));
-        if (x == NULL || y == NULL || demand == NULL)
+        seen = calloc((size_t)dimension, sizeof(int));
+        if (x == NULL || y == NULL || demand == NULL || seen == NULL)
           goto fail;
       }
       continue;
@@ -74,8 +76,12 @@ CvrpInstance *cvrplib_load(const char *path) {
       const char *colon = strchr(line, ':');
       if (colon == NULL)
         continue;
-      if (strncmp(line, "DIMENSION", 9) == 0)
+      if (strncmp(line, "DIMENSION", 9) == 0) {
+        /* après une section, les tableaux sont déjà alloués à l'ancienne taille */
+        if (x != NULL)
+          goto fail;
         sscanf(colon + 1, "%d", &dimension);
+      }
       else if (strncmp(line, "CAPACITY", 8) == 0)
         sscanf(colon + 1, "%d", &capacity);
       else if (strncmp(line, "EDGE_WEIGHT_TYPE", 16) == 0) {
@@ -89,8 +95,10 @@ CvrpInstance *cvrplib_load(const char *path) {
       double py;
       if (sscanf(line, "%d %lf %lf", &id, &px, &py) != 3)
         continue;
-      if (id < 1 || id > dimension)
+      /* un id en double cacherait un nœud manquant au comptage */
+      if (id < 1 || id > dimension || (seen[id - 1] & 1))
         goto fail;
+      seen[id - 1] |= 1;
       x[id - 1] = px;
       y[id - 1] = py;
       coords_read++;
@@ -99,8 +107,9 @@ CvrpInstance *cvrplib_load(const char *path) {
       int value;
       if (sscanf(line, "%d %d", &id, &value) != 2)
         continue;
-      if (id < 1 || id > dimension || value < 0)
+      if (id < 1 || id > dimension || value < 0 || (seen[id - 1] & 2))
         goto fail;
+      seen[id - 1] |= 2;
       demand[id - 1] = value;
       demands_read++;
     }
@@ -128,6 +137,7 @@ CvrpInstance *cvrplib_load(const char *path) {
   instance->capacity = capacity;
   free(x);
   free(y);
+  free(seen);
   return instance;
 
 fail:
@@ -136,6 +146,7 @@ fail:
   free(x);
   free(y);
   free(demand);
+  free(seen);
   return NULL;
 }
 

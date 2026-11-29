@@ -27,6 +27,11 @@
  */
 int nearest_node(const Graph *graph, double lat, double lon);
 
+/** Centre de l'extraction OSM (place Bellecour) : le dépôt est le nœud le plus
+ *  proche, pour lro tsp, lro cvrp et les benchmarks. */
+#define DEPOT_LAT 45.7578
+#define DEPOT_LON 4.832
+
 /**
  * @brief Tire `client_count` clients distincts, différents du dépôt.
  *

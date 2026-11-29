@@ -9,6 +9,8 @@ void rng_seed(Rng *rng, uint64_t seed) {
 }
 
 uint64_t rng_next(Rng *rng) {
+  if (rng == NULL)
+    return 0;
   uint64_t x = rng->state;
   x ^= x << 13;
   x ^= x >> 7;
@@ -24,5 +26,7 @@ int rng_int(Rng *rng, int bound) {
 }
 
 double rng_double(Rng *rng) {
+  if (rng == NULL)
+    return 0.0;
   return (double)(rng_next(rng) >> 11) / 9007199254740992.0; /* 2^53 */
 }

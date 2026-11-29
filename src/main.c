@@ -4,15 +4,13 @@
 #include "graph.h"
 #include "points.h"
 #include "tsp.h"
-#include "distance_matrix.h"
-#include "points.h"
 #include "vrp.h"
 
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
-#include <limits.h>
 
 static void usage(void) {
   printf("usage : lro <commande> ...\n");
@@ -112,11 +110,6 @@ static int cmd_path(int argc, char **argv) {
   return code;
 }
 
-/* Centre de l'extraction OSM (place Bellecour) : le dépôt est le nœud le
- * plus proche. */
-#define DEPOT_LAT 45.7578
-#define DEPOT_LON 4.832
-
 static void print_tour(const DistanceMatrix *matrix, const int *tour) {
   printf("tournee =");
   for (int i = 0; i < matrix->size; i++)
@@ -215,7 +208,7 @@ done:
 
 static void print_total(const char *name, const DistanceMatrix *matrix,
                         const VrpSolution *solution) {
-  printf("%s : distance = %.2f, vehicules = %d\n", name,
+  printf("%s : distance = %.2f m, vehicules = %d\n", name,
          vrp_total_distance(matrix, solution), solution->route_count);
 }
 
@@ -241,18 +234,29 @@ static int cmd_cvrp(int argc, char **argv) {
     usage();
     return 1;
   }
+  /* chaque option une seule fois : sinon la dernière gagnerait en silence */
+  int seen_points = 0, seen_capacity = 0, seen_seed = 0;
   for (int i = 3; i < argc; i += 2) {
     int ok = 0;
     if (i + 1 >= argc) {
       fprintf(stderr, "erreur : valeur manquante apres '%s'\n", argv[i]);
       return 1;
     }
-    if (strcmp(argv[i], "--points") == 0)
+    int *seen = NULL;
+    if (strcmp(argv[i], "--points") == 0) {
+      seen = &seen_points;
       ok = parse_int(argv[i + 1], &points);
-    else if (strcmp(argv[i], "--capacity") == 0)
+    } else if (strcmp(argv[i], "--capacity") == 0) {
+      seen = &seen_capacity;
       ok = parse_int(argv[i + 1], &capacity);
-    else if (strcmp(argv[i], "--seed") == 0)
-      ok = parse_int(argv[i + 1], &seed);
+    } else if (strcmp(argv[i], "--seed") == 0) {
+      seen = &seen_seed;
+      ok = parse_int(argv[i + 1], &seed) && seed >= 0;
+    }
+    if (seen != NULL && (*seen)++) {
+      fprintf(stderr, "erreur : option repetee : '%s'\n", argv[i]);
+      return 1;
+    }
     if (!ok) {
       fprintf(stderr, "erreur : option ou valeur invalide : '%s %s'\n", argv[i],
               argv[i + 1]);

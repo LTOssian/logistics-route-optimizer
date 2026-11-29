@@ -5,6 +5,9 @@
  * @file graph.h
  * @brief Graphe orienté pondéré représenté par une liste d'adjacence.
  *
+ * La structure est orientée, mais notre réseau routier ne l'est pas : chaque
+ * rue y est stockée dans les deux sens (u -> v et v -> u).
+ *
  * Un graphe `G = (V, E)` est stocké sous forme de listes d'adjacence :
  * chaque nœud possède la liste de ses arêtes sortantes. Ce choix est
  * adapté aux graphes routiers, qui sont creux (peu d'arêtes par nœud).
