@@ -1,0 +1,11 @@
+instance,clients,capacite,methode,distance,vehicules,ecart_pct,temps_ms
+A-n32-k5,31,100,clarke_wright,842.00,5,7.40,0.0137
+A-n32-k5,31,100,cw_oropt,827.00,5,5.48,0.0204
+lyon_4000,20,60,clarke_wright,45324.15,2,,0.0051
+lyon_4000,20,60,cw_oropt,43442.74,2,,0.0078
+lyon_4000,50,60,clarke_wright,86157.94,5,,0.0465
+lyon_4000,50,60,cw_oropt,85614.47,5,,0.0584
+lyon_4000,100,60,clarke_wright,135789.80,9,,0.2699
+lyon_4000,100,60,cw_oropt,134320.59,9,,0.2890
+lyon_4000,200,60,clarke_wright,216183.71,20,,1.3114
+lyon_4000,200,60,cw_oropt,213529.73,20,,1.3905
