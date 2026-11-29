@@ -55,6 +55,14 @@ static double median(double *values, int count) {
   return values[count / 2];
 }
 
+/* Même distance à 1e-9 près ; deux infinis sont égaux (cible inatteignable).
+ * Sans ce cas, inf - inf donnerait NaN et la comparaison passerait. */
+static int same_distance(double a, double b) {
+  if (isinf(a) || isinf(b))
+    return isinf(a) && isinf(b);
+  return fabs(a - b) <= 1e-9 * fmax(1.0, fabs(a));
+}
+
 static void fail(const char *message) {
   fprintf(stderr, "erreur : %s\n", message);
   exit(1);
@@ -144,7 +152,7 @@ static void bench_shortest_path(void) {
           double d = result->distances[targets[p]];
           if (algo == 0 && r == 0)
             reference[p] = d;
-          else if (fabs(d - reference[p]) > 1e-9 * fmax(1.0, d))
+          else if (!same_distance(d, reference[p]))
             fail("deux algorithmes donnent des distances differentes");
           if (r == 0)
             settled += result->settled_count;
