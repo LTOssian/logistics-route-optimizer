@@ -22,7 +22,7 @@ Généré par \`benchmarks/run.sh\` le $(date -u +%Y-%m-%d) (UTC).
 | Système (conteneur) | $(. /etc/os-release && echo "$PRETTY_NAME"), $(uname -srm) |
 | Cœurs visibles | $(nproc) |
 | Compilateur | $(gcc --version | head -n 1) |
-| Options | \`$(grep '^BENCH_CFLAGS' Makefile | cut -d= -f2 | sed 's/^ *//')\` |
+| Options | \`$(grep '^BENCH_CFLAGS' Makefile | cut -d= -f2- | sed 's/^ *//')\` |
 | Commit | ${GIT_COMMIT:-$(git rev-parse --short HEAD 2>/dev/null || echo inconnu)} |
 | Répétitions | 5, médiane, \`CLOCK_MONOTONIC\` |
 | Graine | 42 |
