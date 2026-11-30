@@ -58,9 +58,9 @@ style: |
 
 Plus court chemin, TSP et CVRP sur le réseau routier de Lyon
 
-Louisan Tchitoula · Sofia <span class="todo">NOM</span> · Faustine <span class="todo">NOM</span>
+Louisan Tchitoula · Sofia Hazami · Faustine Charrier
 
-<span class="todo">Nom du cours</span>
+Algorithme
 
 <!-- Partie 1 : presentation/01_probleme.md -->
 
