@@ -40,6 +40,9 @@ style: |
   .pipeline span { color: var(--accent); font-size: 22px; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
   .note { font-size: 18px; color: var(--muted); margin-top: 10px; }
+  .fig img { width: 100%; }
+  .wide { text-align: center; }
+  .wide img { max-height: 380px; }
   .ph.short { min-height: 160px; }
   .ph { border: 2px dashed var(--line); border-radius: 8px; color: var(--muted); display: flex; align-items: center; justify-content: center; text-align: center; min-height: 260px; font-size: 20px; padding: 16px; }
   section.lead { background: var(--ink); color: #fff; justify-content: center; }
@@ -148,28 +151,25 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 | V2 | tas binaire | `O((V+E) log V)` |
 
 - Lazy deletion : on réinsère, et on ignore les entrées périmées
-- Tests : graphe jouet du CLRS, inatteignable, source invalide
+- Tests : graphe jouet du CLRS, cas limites
 - Oracle exhaustif : 100 graphes aléatoires (≤ 8 nœuds), 0 écart
 
 </div>
-<div class="ph">Courbe B1 : temps V1 / V2 / A* selon V</div>
+<div class="fig"><img src="img/b1_temps.png" alt="Temps par requête selon la taille du graphe">
+<div class="note">100 requêtes par taille, médiane de 5 mesures</div></div>
 </div>
+
+<div class="key">5 344 nœuds : 0,29 ms par requête avec le tas, 16,7 ms en O(V²), 57 fois plus</div>
 
 ---
 
 # A\* : Dijkstra avec une boussole
 
-<div class="cols">
-<div>
-
-- `f(n) = g(n) + h(n)`
-- `g` : distance parcourue
-- `h` : vol d'oiseau (Haversine) jusqu'à la cible
+- `f(n) = g(n) + h(n)` : distance parcourue `g` + vol d'oiseau `h` (Haversine) jusqu'à la cible
 - Hart, Nilsson et Raphael (1968) : optimal si `h` ne surestime jamais
 
-</div>
-<div class="ph">Nœuds explorés : Dijkstra (disque) vs A* (ellipse vers la cible)</div>
-</div>
+<div class="wide"><img src="img/noeuds_explores.png" alt="Nœuds traités par Dijkstra et par A* de Bellecour à la gare Part-Dieu"></div>
+<div class="note">Bellecour → gare Part-Dieu (2 453 m) : la requête de la démo</div>
 
 <!-- Partie 4 : presentation/04_astar.md -->
 
@@ -182,7 +182,9 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 - Arrêt quand la cible **sort** du tas
 - Même distance que Dijkstra sur toutes nos requêtes (à 1e-9 près)
 
-<div class="key">À requête égale (arrêt à la cible pour les deux), A* explore <span class="todo">À MESURER</span> % des nœuds de Dijkstra</div>
+<div class="key">À requête égale (arrêt à la cible pour les deux), A* traite 23 % des nœuds de Dijkstra sur 5 344 nœuds (584 contre 2 492), pour un temps divisé par 2</div>
+
+<div class="note">Le gain grandit avec la carte : 37 % des nœuds à 500 m, 34 % à 1 000 m, 25 % à 2 000 m. À 500 m, les temps sont au coude à coude.</div>
 
 ---
 
@@ -197,7 +199,7 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 - **2-opt** : remplacer `(a,b)`, `(c,d)` par `(a,c)`, `(b,d)` si c'est plus court, jusqu'au minimum local
 
 </div>
-<div class="ph">Schéma 2-opt : tournée croisée → décroisée</div>
+<div class="fig"><img src="img/schema_2opt.png" alt="Échange 2-opt : deux arêtes croisées remplacées"></div>
 </div>
 
 <!-- Partie 5 : presentation/05_tsp.md -->
@@ -207,12 +209,14 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 # Est-ce que c'est bon ?
 
 - Optimum exact par **Held-Karp** (`O(N² · 2^N)`) jusqu'à 15 points
-- Instance publique **berlin52** (TSPLIB)
+- Instance publique **berlin52** (TSPLIB, 52 villes, optimum publié 7 542)
 
-| | Longueur | Écart à l'optimum | Temps |
+| berlin52 | Longueur | Écart à l'optimum | Temps |
 |---|---|---|---|
-| Plus proche voisin | <span class="todo">À MESURER</span> | <span class="todo">À MESURER</span> | <span class="todo">À MESURER</span> |
-| NN + 2-opt | <span class="todo">À MESURER</span> | <span class="todo">À MESURER</span> | <span class="todo">À MESURER</span> |
+| Plus proche voisin | 8 980 | +19,1 % | 1,2 µs |
+| NN + 2-opt | 8 060 | +6,9 % | 4,7 µs |
+
+- Sur Lyon, 10 tirages de 15 points : NN à 10,9 % de l'optimum en moyenne, 2-opt à 0,7 %, et optimal dans 5 cas sur 10
 
 ---
 
@@ -227,7 +231,7 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 - `O(N² log N)`
 
 </div>
-<div class="ph">Schéma : deux allers-retours fusionnés en une tournée</div>
+<div class="fig"><img src="img/schema_economie.png" alt="Économie de Clarke et Wright"></div>
 </div>
 
 <!-- Partie 6 : presentation/06_cvrp.md -->
@@ -242,8 +246,10 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 
 | | Distance | Véhicules | Écart | Temps |
 |---|---|---|---|---|
-| Clarke & Wright | <span class="todo">À MESURER</span> | <span class="todo">À MESURER</span> | <span class="todo">À MESURER</span> | <span class="todo">À MESURER</span> |
-| C&W + Or-opt | <span class="todo">À MESURER</span> | <span class="todo">À MESURER</span> | <span class="todo">À MESURER</span> | <span class="todo">À MESURER</span> |
+| Clarke & Wright | 842 | 5 | +7,4 % | 12,3 µs |
+| C&W + Or-opt | 827 | 5 | +5,5 % | 18,8 µs |
+
+<div class="note">Flotte libre : on minimise la distance, le nombre de véhicules est un résultat (ici 5, comme l'optimum)</div>
 
 ---
 
@@ -265,10 +271,11 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 - Chaîne complète : carte réelle → tournées multi-véhicules
 - La structure de données change l'ordre de grandeur
 - Une bonne heuristique garde l'optimalité (A\*)
-- Une amélioration locale gagne <span class="todo">À MESURER</span> % pour <span class="todo">À MESURER</span>
+- 2-opt : −10 % de longueur pour 3,4 µs de plus (berlin52)
+- Sur la carte, la matrice coûte le plus : 63&nbsp;ms pour 200 clients, moins de 0,2&nbsp;ms pour la tournée
 
 </div>
-<div class="ph">Écart à l'optimum en fonction du temps : NN, NN + 2-opt, C&W, C&W + Or-opt</div>
+<div class="fig"><img src="img/compromis.png" alt="Écart à l'optimum en fonction du temps de calcul"></div>
 </div>
 
 <!-- Partie 8 : presentation/08_conclusion.md -->
@@ -292,6 +299,19 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 Questions ?
 
 github.com/LTOssian/logistics-route-optimizer
+
+---
+
+# Annexe : tournée sur Lyon (12 clients)
+
+<div class="wide"><img src="img/tsp_nn_2opt.png" alt="Tournée du plus proche voisin puis après 2-opt"></div>
+<div class="note">Optimum (Held-Karp) : 17,2 km, soit 3,5 % sous le 2-opt. Le tracé suit les rues.</div>
+
+---
+
+# Annexe : tournées CVRP sur Lyon (30 clients)
+
+<div class="wide"><img src="img/cvrp.png" alt="Quatre tournées CVRP" style="max-height:470px"></div>
 
 ---
 
