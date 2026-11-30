@@ -26,8 +26,8 @@ Planifier des livraisons revient à enchaîner quatre problèmes de graphes clas
 
 ## À préparer
 
-- Schéma du pipeline en 5 boîtes (Excalidraw ou dessin dans les diapos).
-- Une carte de la zone de Lyon avec le dépôt et quelques clients (capture générée par `scripts/`).
+- [x] Schéma du pipeline : fait directement dans la diapo 2 (boîtes HTML).
+- [x] Carte de la zone avec le dépôt et 30 clients : `figures/zone_clients.png` sur `main` (pas encore dans les diapos, à ajouter si on a la place).
 
 ## Transition
 

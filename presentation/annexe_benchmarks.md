@@ -35,5 +35,5 @@ Les résultats ne forment plus une partie à part : chaque benchmark est montré
 
 ## À préparer
 
-- Les figures, générées par `benchmarks/plot.py` à partir des CSV.
-- B1 va sur la diapo 6 (et le chiffre clé sur la diapo 8), B3 sur la diapo 10, B4 sur la diapo 12, le compromis qualité/temps sur la diapo 14 (bilan). Le reste va dans le rapport.
+- [x] Les figures : `benchmarks/figures/`, générées par `benchmarks/plot.py` à partir des CSV.
+- [x] B1 sur la diapo 6 (chiffre clé diapo 8), B3 diapo 10, B4 diapo 12, compromis qualité/temps diapo 14. Le reste va dans le rapport.

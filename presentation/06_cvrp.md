@@ -32,14 +32,14 @@ Clarke & Wright fusionne des allers-retours en tournées tant que la capacité l
 
 ## À préparer
 
-- Schéma de l'économie `s(i, j)` (triangle dépôt, i, j).
-- Carte de Lyon avec les tournées en couleurs.
-- Tableau B4 (distance C&W, C&W + Or-opt, nombre de véhicules, écart à l'optimum sur A-n32-k5).
+- [x] Schéma de l'économie : `figures/schema_economie.png` (diapo 11).
+- [x] Tournées en couleurs sur Lyon : `figures/cvrp.png` (annexe).
+- [x] Tableau B4 sur A-n32-k5 (diapo 12).
 
 ## À vérifier
 
-- L'optimum de `A-n32-k5` (784 d'après CVRPLIB) : relire la valeur sur le site avant de l'écrire.
-- Paramètres par défaut : demandes entières entre 1 et 10, Q = 60, graine 42. Les reporter tels quels dans les diapos si on les change.
+- [ ] L'optimum de `A-n32-k5` (784, écrit dans le `COMMENT` du fichier) : à relire sur le site CVRPLIB et à dater dans `data/cvrplib/README.md` (#17). Le site n'a pas répondu depuis le réseau pro.
+- [x] Paramètres par défaut : demandes entières entre 1 et 10, Q = 60, graine 42 (graine + 1 pour les demandes, voir #25).
 
 ## Transition
 

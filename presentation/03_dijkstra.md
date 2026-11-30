@@ -41,9 +41,9 @@ Sur la diapo 5, l'extrait de code (relâchement, 6 lignes) est simplifié : le d
 
 ## À préparer
 
-- Animation ou suite de 3 captures : Dijkstra sur le graphe jouet, étape par étape.
-- Courbe B1 : temps V1 vs V2 selon la taille du graphe.
-- Extrait de code relu (pas plus de 10 lignes).
+- [ ] Animation ou suite de 3 captures : Dijkstra sur le graphe jouet, étape par étape. Pas faite : à dérouler au tableau ou à l'oral si on n'a pas le temps.
+- [x] Courbe B1 : `benchmarks/figures/b1_temps.png`, sur la diapo 6.
+- [x] Extrait de code (7 lignes, diapo 5) : boucle de relâchement de `dijkstra_run`, noms simplifiés (`dist`, `prev`).
 
 ## À vérifier
 
