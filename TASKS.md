@@ -34,7 +34,7 @@ Ordre de merge : **phase 3 (#18), puis phase 2 (#3), puis phase 4 (#5)**. Détai
 
 ## Mar. 1 – mer. 2 déc.
 
-- [ ] Diapos remplies avec les vrais chiffres, plus aucun `À MESURER` (#13)
+- [x] Diapos remplies avec les vrais chiffres, plus aucun `À MESURER` (#13)
 - [ ] `demo.sh` + vidéo de secours + test sur une machine propre (#11)
 - [ ] Rapport : chacun sa section (#9)
 - [ ] Export PDF des diapos (#13)
@@ -45,7 +45,8 @@ Ordre de merge : **phase 3 (#18), puis phase 2 (#3), puis phase 4 (#5)**. Détai
 - [ ] Répétition 1 chronométrée (#14)
 - [ ] Ajustements
 - [ ] Répétition 2 avec la démo (#14)
-- [ ] Révision des [[presentation/questions_jury|questions du prof]]
+- [ ] Révision des [[presentation/questions_jury|questions du prof]] : chacun répond aussi sur les parties des autres
+- [ ] Contrainte du cours : tout le monde connaît tout le projet. Chacun fait au moins une session de tuteur (`PROMPT/08_tuteur.md`) sur l'ensemble du projet, et relit [[presentation/code|code.md]] en entier
 
 ## Ven. 4 déc. — avant de partir
 
