@@ -60,7 +60,7 @@ Plus court chemin, TSP et CVRP sur le réseau routier de Lyon
 
 Louisan Tchitoula · Sofia Hazami · Faustine Charrier
 
-Algorithme
+Algorithmie Comparative
 
 <!-- Partie 1 : presentation/01_probleme.md -->
 
