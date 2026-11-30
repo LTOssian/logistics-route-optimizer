@@ -42,7 +42,7 @@ style: |
   .note { font-size: 18px; color: var(--muted); margin-top: 10px; }
   .fig img { width: 100%; }
   .wide { text-align: center; }
-  .wide img { max-height: 380px; }
+  .wide img { max-height: 340px; }
   .ph.short { min-height: 160px; }
   .ph { border: 2px dashed var(--line); border-radius: 8px; color: var(--muted); display: flex; align-items: center; justify-content: center; text-align: center; min-height: 260px; font-size: 20px; padding: 16px; }
   section.lead { background: var(--ink); color: #fff; justify-content: center; }
@@ -169,7 +169,7 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 - Hart, Nilsson et Raphael (1968) : optimal si `h` ne surestime jamais
 
 <div class="wide"><img src="img/noeuds_explores.png" alt="Nœuds traités par Dijkstra et par A* de Bellecour à la gare Part-Dieu"></div>
-<div class="note">Bellecour → gare Part-Dieu (2 453 m) : la requête de la démo</div>
+<div class="note">Une requête, Bellecour → gare Part-Dieu (2 453 m) sur R = 4 000 m : celle de la démo</div>
 
 <!-- Partie 4 : presentation/04_astar.md -->
 
@@ -184,7 +184,7 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 
 <div class="key">À requête égale (arrêt à la cible pour les deux), A* traite 23 % des nœuds de Dijkstra sur 5 344 nœuds (584 contre 2 492), pour un temps divisé par 2</div>
 
-<div class="note">Le gain grandit avec la carte : 37 % des nœuds à 500 m, 34 % à 1 000 m, 25 % à 2 000 m. À 500 m, les temps sont au coude à coude.</div>
+<div class="note">Le gain grandit avec la carte : 37 % des nœuds à 500 m, 34 % à 1 000 m, 25 % à 2 000 m. À 500 m, A* est même plus lent (2,7 contre 1,9 µs) : calculer h coûte plus que les nœuds évités.</div>
 
 ---
 
@@ -196,7 +196,7 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 - Matrice **(N+1) × (N+1)** : un Dijkstra par point, arrêté quand tous les points sont extraits
 - Tournée fermée depuis le dépôt
 - **Plus proche voisin**, `O(N²)`
-- **2-opt** : remplacer `(a,b)`, `(c,d)` par `(a,c)`, `(b,d)` si c'est plus court, jusqu'au minimum local
+- **2-opt** : remplacer deux arêtes croisées `(b,e)`, `(c,f)` par `(b,c)`, `(e,f)` en parcourant le segment entre les deux à l'envers ; recommencer jusqu'au minimum local
 
 </div>
 <div class="fig"><img src="img/schema_2opt.png" alt="Échange 2-opt : deux arêtes croisées remplacées"></div>
@@ -227,7 +227,7 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 
 - Départ : un aller-retour par client
 - Économie : `s(i,j) = d(0,i) + d(0,j) − d(i,j)`
-- Fusionner par économie décroissante si la charge ≤ Q
+- Fusionner par économie décroissante si i et j sont en bout de deux tournées différentes et si la charge ≤ Q
 - `O(N² log N)`
 
 </div>
@@ -270,9 +270,9 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 
 - Chaîne complète : carte réelle → tournées multi-véhicules
 - La structure de données change l'ordre de grandeur
-- Une bonne heuristique garde l'optimalité (A\*)
+- Une heuristique admissible garde l'optimalité (A\*)
 - 2-opt : −10 % de longueur pour 3,4 µs de plus (berlin52)
-- Sur la carte, la matrice coûte le plus : 63&nbsp;ms pour 200 clients, moins de 0,2&nbsp;ms pour la tournée
+- Sur la carte, la matrice coûte le plus : 63&nbsp;ms pour 200 clients, 0,15&nbsp;ms pour la tournée TSP, 1,4&nbsp;ms pour le CVRP
 
 </div>
 <div class="fig"><img src="img/compromis.png" alt="Écart à l'optimum en fonction du temps de calcul"></div>
@@ -305,13 +305,14 @@ github.com/LTOssian/logistics-route-optimizer
 # Annexe : tournée sur Lyon (12 clients)
 
 <div class="wide"><img src="img/tsp_nn_2opt.png" alt="Tournée du plus proche voisin puis après 2-opt"></div>
-<div class="note">Optimum (Held-Karp) : 17,2 km, soit 3,5 % sous le 2-opt. Le tracé suit les rues.</div>
+<div class="note">R = 2 000 m, graine 42. Optimum (Held-Karp) : 17,2 km, le 2-opt est à +3,5 %. Le tracé suit les rues.</div>
 
 ---
 
 # Annexe : tournées CVRP sur Lyon (30 clients)
 
-<div class="wide"><img src="img/cvrp.png" alt="Quatre tournées CVRP" style="max-height:470px"></div>
+<div class="wide"><img src="img/cvrp.png" alt="Quatre tournées CVRP" style="max-height:440px"></div>
+<div class="note">R = 2 000 m, graine 42, capacité 60 : 4 véhicules</div>
 
 ---
 
@@ -332,7 +333,7 @@ github.com/LTOssian/logistics-route-optimizer
 
 # Annexe : protocole de mesure
 
-- Même machine, image Docker du projet, compilation `-O2`
+- Même machine (Apple M3 Pro, conteneur Linux aarch64), image Docker du projet, compilation `-O2`
 - `CLOCK_MONOTONIC`, 5 répétitions, médiane
 - Graine 42 (générateur maison) pour les points, les paires et les demandes
 - Données OSM figées : date d'extraction et version d'OSMnx dans `meta.txt`
