@@ -32,12 +32,12 @@ A\* explore beaucoup moins de nœuds que Dijkstra et trouve exactement la même 
 
 ## À préparer
 
-- Image côte à côte : nœuds explorés par Dijkstra (disque) et par A\* (ellipse vers la cible). Générée en exportant les nœuds *settled* puis tracée en Python.
-- Chiffre clé du benchmark B1 (nœuds *settled* moyens, temps médian).
+- [x] Image côte à côte : `figures/noeuds_explores.png` (diapo 7), Bellecour → gare Part-Dieu : 1 588 nœuds traités par Dijkstra, 272 par A\*.
+- [x] Chiffre clé du benchmark B1 (diapo 8) : 23 % des nœuds sur 5 344 nœuds (584 contre 2 492), temps divisé par 2.
 
 ## À vérifier
 
-- Utiliser le même rayon terrestre qu'OSMnx (6 371 009 m) pour Haversine. Avec un rayon plus grand, l'heuristique pourrait dépasser la longueur réelle d'une rue droite et ne plus être admissible.
+- [x] Utiliser le même rayon terrestre qu'OSMnx (6 371 009 m) pour Haversine : `EARTH_RADIUS_M` dans `src/astar.h` et dans `scripts/osm_to_csv.py`. Avec un rayon plus grand, l'heuristique pourrait dépasser la longueur réelle d'une rue droite et ne plus être admissible.
 
 ## Transition
 

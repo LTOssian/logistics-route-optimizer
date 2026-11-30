@@ -35,14 +35,14 @@ On construit une tournée rapide avec le plus proche voisin, puis 2-opt la racco
 
 ## À préparer
 
-- Schéma 2-opt (avant / après décroisement).
-- Tracé d'une tournée NN puis NN + 2-opt sur la carte de Lyon.
-- Tableau B3 (longueur, écart, temps).
+- [x] Schéma 2-opt : `figures/schema_2opt.png` (diapo 9).
+- [x] Tournée NN puis NN + 2-opt sur Lyon : `figures/tsp_nn_2opt.png` (annexe).
+- [x] Tableau B3 sur berlin52 (diapo 10).
 
 ## À vérifier
 
-- L'optimum de `berlin52` (7542 d'après TSPLIB) : relire la valeur sur le site TSPLIB avant de l'écrire sur la diapo.
-- 2-opt suppose une matrice symétrique : c'est pourquoi on a choisi un graphe non orienté (voir PLAN.md, phase 3).
+- [x] L'optimum de `berlin52` (7542) : relu sur le site TSPLIB, lien et date dans `data/tsplib/README.md`.
+- [x] 2-opt suppose une matrice symétrique : graphe non orienté (PLAN.md, phase 3), et matrice symétrisée dans `distance_matrix_compute`.
 
 ## Transition
 
