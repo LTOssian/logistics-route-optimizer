@@ -350,7 +350,7 @@ Sans l'option, `cmd_path` appelle `dijkstra_query`. Avec, il appelle `astar`. La
 
 Les distances se comparent avec la tolérance `fabs(a - b) <= 1e-9 * fmax(1, fabs(a))`. Le graphe aléatoire est admissible par construction : on tire 400 points avec `rng` (graine 42), on relie chacun à ses 4 plus proches voisins dans les deux sens, et chaque poids vaut la Haversine multipliée par `1 + x`, avec x dans [0, 1).
 
-Ces tests ne remplacent pas le benchmark. Les temps et les rapports de nœuds fermés se mesurent en phase 7 : À MESURER.
+Ces tests ne remplacent pas le benchmark. Les temps et les rapports de nœuds traités sont mesurés en phase 7 (`benchmarks/results/b1_plus_court_chemin.csv`) : sur 5 344 nœuds, A\* traite 23 % des nœuds de Dijkstra arrêté à la cible, pour un temps divisé par 2.
 
 #### Points faibles connus
 
