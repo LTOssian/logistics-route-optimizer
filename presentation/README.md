@@ -9,7 +9,7 @@ Chaque note suit le même format :
 - **Texte oral** : brouillon à réécrire avec nos mots.
 - **À préparer** : schémas, chiffres, captures.
 
-Les chiffres marqués `À MESURER` viennent des benchmarks (phase 7). On n'écrit aucun chiffre qui ne sort pas de `benchmarks/results/`.
+Tous les chiffres viennent des benchmarks (phase 7, `benchmarks/results/` sur `main`). On n'écrit aucun chiffre qui ne sort pas de ces fichiers.
 
 ## Déroulé (cible 13:30, marge 1:30 pour les transitions et les imprévus)
 
@@ -24,7 +24,9 @@ Les chiffres marqués `À MESURER` viennent des benchmarks (phase 7). On n'écri
 | 7 | [[07_demo\|Démo live]] | 13 | 1:45 | 12:00 |
 | 8 | [[08_conclusion\|Bilan, limites]] | 14–16 | 1:30 | 13:30 |
 
-Orateurs : à définir (chacun présente ce qu'il a codé). Les résultats sont montrés dans la partie de chaque algorithme ; le protocole et le détail des mesures sont dans [[annexe_benchmarks]] (diapos d'annexe, pour les questions).
+Contrainte du cours (Algorithmie Comparative) : **tous les membres doivent connaître tout le projet**. Le professeur peut interroger n'importe qui sur n'importe quelle partie. Présenter ce qu'on a codé ne suffit donc pas : chacun doit savoir expliquer les huit parties, le code (voir [[code]]) et les chiffres.
+
+Orateurs : à définir. Les parties sont réparties pour l'oral, mais chacun prépare aussi celles des autres. Les résultats sont montrés dans la partie de chaque algorithme ; le protocole et le détail des mesures sont dans [[annexe_benchmarks]] (diapos d'annexe, pour les questions).
 
 Questions du prof : voir [[questions_jury]]. Vocabulaire : [[glossaire]]. Explication du code : [[code]].
 

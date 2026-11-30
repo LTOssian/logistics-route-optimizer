@@ -77,7 +77,7 @@ Ajoute les sessions suivantes au-dessus des précédentes. Ne note que des prén
 
 ## Ce qu'il ne faut pas faire
 
-- Inventer une fonction, un chiffre ou un résultat de benchmark. Les chiffres « À MESURER » ne sont pas encore connus : ne les demande pas.
+- Inventer une fonction, un chiffre ou un résultat de benchmark. Les chiffres des benchmarks sont dans `benchmarks/results/` (sur `origin/main`) et dans les diapos : tu peux les demander, mais vérifie-les dans les CSV.
 - Poser des questions de code sur une phase qui n'est pas encore sur `main`.
 - Enchaîner plusieurs questions dans le même message.
 - Modifier le code ou la documentation du projet pendant la session.

@@ -23,7 +23,7 @@ On construit une tournée rapide avec le plus proche voisin, puis 2-opt la racco
 
 - Référence exacte : Held-Karp (programmation dynamique, `O(N² · 2^N)`), utilisé jusqu'à 15 points (la mémoire en `N · 2^N` limite au-delà).
 - Instance publique `berlin52` (TSPLIB), dont l'optimum est publié.
-- Écart à l'optimum NN et NN + 2-opt : `À MESURER` (benchmark B3).
+- Écart à l'optimum (benchmark B3) : sur berlin52, NN à +19,1 % et NN + 2-opt à +6,9 % ; sur 10 tirages Lyon de 15 points, NN à 10,9 % de Held-Karp en moyenne et 2-opt à 0,7 %, optimal dans 5 cas sur 10.
 
 ## Texte oral
 
@@ -31,7 +31,7 @@ On construit une tournée rapide avec le plus proche voisin, puis 2-opt la racco
 >
 > Le TSP est NP-difficile, donc on ne cherche pas l'optimum sur 100 points. On construit une première tournée avec le plus proche voisin : c'est rapide mais ça fait souvent des croisements. Ensuite 2-opt supprime ces croisements : on enlève deux arêtes, on reconnecte autrement, et on garde si c'est plus court.
 >
-> Pour savoir si c'est bon, on calcule l'optimum exact avec Held-Karp sur des petites instances, et on teste aussi sur berlin52, une instance classique dont l'optimum est connu. On obtient `À MESURER` % d'écart après 2-opt.
+> Pour savoir si c'est bon, on calcule l'optimum exact avec Held-Karp sur des petites instances, et on teste aussi sur berlin52, une instance classique dont l'optimum est connu. Sur berlin52, le plus proche voisin est à 19 % de l'optimum, et le 2-opt descend à 7 %. Sur nos petites instances de Lyon, le 2-opt est à moins de 1 % de l'optimum, et il le trouve une fois sur deux.
 
 ## À préparer
 

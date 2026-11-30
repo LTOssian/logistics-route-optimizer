@@ -21,7 +21,7 @@ Clarke & Wright fusionne des allers-retours en tournées tant que la capacité l
 - Or-opt : déplacer un segment de 1 à 3 clients ailleurs, dans la même tournée ou dans une autre si la capacité le permet. On garde si la distance totale baisse.
 - Objectif : distance totale minimale. Le nombre de véhicules est un résultat, pas une contrainte.
 - Contrôles automatiques : chaque client servi une fois, capacité respectée, toutes les tournées partent du dépôt et y reviennent.
-- Instance publique `A-n32-k5` (CVRPLIB) : optimum publié 784, avec 5 véhicules et des distances euclidiennes arrondies à l'entier. On calcule notre distance avec la même règle d'arrondi. Écart : `À MESURER` (benchmark B4).
+- Instance publique `A-n32-k5` (CVRPLIB) : optimum publié 784, avec 5 véhicules et des distances euclidiennes arrondies à l'entier. On calcule notre distance avec la même règle d'arrondi. Écart (benchmark B4) : Clarke & Wright 842, soit +7,4 %, puis 827 après Or-opt, soit +5,5 %, avec 5 véhicules dans les deux cas.
 - Petit tableau B4 : C&W puis C&W + Or-opt (distance, véhicules, temps).
 
 ## Texte oral

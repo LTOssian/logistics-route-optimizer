@@ -2,7 +2,11 @@
 
 ## Intitulé
 
-**Optimisation de tournées logistiques**
+**Optimisation de tournées logistiques**, projet du cours **Algorithmie Comparative**.
+
+## Contrainte d'évaluation
+
+Tous les membres du groupe doivent connaître tout le projet, pas seulement leur partie : le professeur peut interroger n'importe qui sur n'importe quel algorithme, sur le code comme sur les mesures.
 
 ## Objectif
 
