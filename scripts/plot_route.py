@@ -95,7 +95,7 @@ def draw_panel(ax, coords, graph, layers, names, title, extent):
         nodes = layers[name]
         if name == "traites":
             xs, ys = zip(*(coords[n] for n in nodes))
-            ax.scatter(xs, ys, s=4, color=SERIES[0], alpha=0.5, linewidths=0,
+            ax.scatter(xs, ys, s=10, color=SERIES[0], alpha=0.7, linewidths=0,
                        zorder=2, label=f"nœuds traités ({number(len(nodes))})")
         elif name == "clients":
             if len(nodes) < 2:
@@ -130,7 +130,7 @@ def draw_panel(ax, coords, graph, layers, names, title, extent):
     except KeyError as error:
         raise SystemExit(f"erreur : {error} inconnu dans le titre "
                          "(possibles : {traites}, {longueur})")
-    ax.set_title(text, color=TEXT, fontsize=13)
+    ax.set_title(text, color=TEXT, fontsize=20)
     (x0, x1), (y0, y1) = extent
     ax.set_xlim(x0, x1)
     ax.set_ylim(y0, y1)
@@ -140,7 +140,7 @@ def draw_panel(ax, coords, graph, layers, names, title, extent):
     ax.set_yticks([])
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.legend(loc="lower left", fontsize=9, frameon=True, facecolor=SURFACE,
+    ax.legend(loc="lower left", fontsize=14, frameon=True, facecolor=SURFACE,
               edgecolor=ROADS)
 
 

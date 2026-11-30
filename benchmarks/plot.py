@@ -21,7 +21,7 @@ TEXT, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 MARKERS = ["o", "s", "^", "D"]
 
 plt.rcParams.update({
-    "font.size": 12,
+    "font.size": 16,
     "axes.edgecolor": MUTED,
     "axes.labelcolor": TEXT,
     "axes.spines.top": False,
@@ -62,7 +62,7 @@ def save(fig, name):
 def label_end(ax, x, y, text):
     """Étiquette en bout de courbe, en couleur de texte (pas celle de la série)."""
     ax.annotate(text, (x, y), xytext=(6, 0), textcoords="offset points",
-                va="center", color=TEXT, fontsize=11)
+                va="center", color=TEXT, fontsize=14)
 
 
 def b1_time():
@@ -86,7 +86,7 @@ def b1_time():
     ax.set_yscale("log")
     ax.set_xlabel("nœuds du graphe (Lyon, R = 500 à 4000 m)")
     ax.set_ylabel("temps par requête (ms)")
-    ax.legend(loc="upper left")
+    ax.legend(loc="upper left", fontsize=12)
     ax.set_xlim(right=ax.get_xlim()[1] * 4)  # place pour les étiquettes
     save(fig, "b1_temps.png")
 
@@ -104,7 +104,7 @@ def b1_settled():
         label_end(ax, xs[-1], ys[-1], label)
     ax.set_xlabel("nœuds du graphe")
     ax.set_ylabel("nœuds traités par requête (moyenne)")
-    ax.legend(loc="upper left")
+    ax.legend(loc="upper left", fontsize=12)
     ax.set_xlim(0, max(xs) * 1.3)
     save(fig, "b1_noeuds_traites.png")
 
@@ -141,7 +141,7 @@ def tradeoff():
         ax.plot(xs, ys, marker=marker, color=color, label=label)
         for x, y, name in zip(xs, ys, names):
             ax.annotate(f"{name}\n{comma(y)} %", (x, y), xytext=(8, 4),
-                        textcoords="offset points", color=TEXT, fontsize=10)
+                        textcoords="offset points", color=TEXT, fontsize=14)
     ax.set_xscale("log")
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
         lambda v, _: f"{v:g}"))

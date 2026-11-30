@@ -15,7 +15,7 @@ TEXT, MUTED, SURFACE = "#0b0b0b", "#52514e", "#fcfcfb"
 
 
 def setup(ax, title):
-    ax.set_title(title, color=TEXT, fontsize=13)
+    ax.set_title(title, color=TEXT, fontsize=18)
     ax.set_aspect("equal")
     ax.axis("off")
 
@@ -24,7 +24,7 @@ def point(ax, xy, label, depot=False):
     ax.scatter(*xy, s=160 if depot else 90, marker="s" if depot else "o",
                color=TEXT, edgecolors=SURFACE, linewidths=2, zorder=5)
     ax.annotate(label, xy, xytext=(8, 8), textcoords="offset points",
-                color=TEXT, fontsize=12)
+                color=TEXT, fontsize=18)
 
 
 def edge(ax, a, b, color=MUTED, width=2.0):
@@ -41,9 +41,9 @@ def two_opt(path):
     before = ["a", "b", "e", "d", "c", "f", "a"]
     after = ["a", "b", "c", "d", "e", "f", "a"]  # segment e..c retourné
     for ax, tour, title, changed, color in [
-            (axes[0], before, "Avant : deux arêtes se croisent",
+            (axes[0], before, "Avant : deux arêtes croisées",
              {("b", "e"), ("c", "f")}, ORANGE),
-            (axes[1], after, "Après 2-opt : segment retourné, plus court",
+            (axes[1], after, "Après : segment retourné",
              {("b", "c"), ("e", "f")}, AQUA)]:
         setup(ax, title)
         for u, v in zip(tour, tour[1:]):
@@ -64,15 +64,15 @@ def savings(path):
     depot, i, j = (0, 0), (3, 2), (4, 0.6)
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.2))
     fig.patch.set_facecolor(SURFACE)
-    setup(axes[0], "Deux allers-retours : 2·d(0,i) + 2·d(0,j)")
+    setup(axes[0], "Deux allers-retours")
     for c in (i, j):
         edge(axes[0], depot, c, BLUE)
-    setup(axes[1], "Une tournée : on gagne s(i,j)")
+    setup(axes[1], "Une tournée : on gagne s(i, j)")
     edge(axes[1], depot, i, BLUE)
     edge(axes[1], i, j, ORANGE, 3.0)
     edge(axes[1], j, depot, BLUE)
     axes[1].text(2, -1.1, "s(i, j) = d(0, i) + d(0, j) − d(i, j)",
-                 ha="center", color=TEXT, fontsize=12)
+                 ha="center", color=TEXT, fontsize=18)
     for ax in axes:
         point(ax, depot, "dépôt 0", depot=True)
         point(ax, i, "i")
