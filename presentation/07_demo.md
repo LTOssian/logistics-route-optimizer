@@ -8,7 +8,7 @@ L'outil fonctionne de bout en bout sur la vraie carte de Lyon, en quelques milli
 
 ## Diapo
 
-**Diapo 13 — Démo** : une diapo de transition, puis on passe au terminal. Compter 15 secondes pour basculer.
+**Diapo 14 — Démo** : une diapo de transition, puis on passe au terminal. Compter 15 secondes pour basculer.
 
 ## Script (à répéter tel quel)
 

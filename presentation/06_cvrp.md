@@ -8,7 +8,7 @@ Clarke & Wright fusionne des allers-retours en tournées tant que la capacité l
 
 ## Diapos
 
-**Diapo 11 — Clarke & Wright (1964)**
+**Diapo 12 — Clarke & Wright (1964)**
 
 - Départ : un aller-retour dépôt → client → dépôt par client.
 - Économie de servir `i` et `j` dans la même tournée : `s(i, j) = d(0, i) + d(0, j) − d(i, j)`.
@@ -16,7 +16,7 @@ Clarke & Wright fusionne des allers-retours en tournées tant que la capacité l
 - Complexité : `O(N² log N)` (le tri domine).
 - Schéma : deux allers-retours fusionnés en une tournée.
 
-**Diapo 12 — Or-opt, vérifications et résultats**
+**Diapo 13 — Or-opt, vérifications et résultats**
 
 - Or-opt : déplacer un segment de 1 à 3 clients ailleurs, dans la même tournée ou dans une autre si la capacité le permet. On garde si la distance totale baisse.
 - Objectif : distance totale minimale. Le nombre de véhicules est un résultat, pas une contrainte.
@@ -28,13 +28,13 @@ Clarke & Wright fusionne des allers-retours en tournées tant que la capacité l
 
 Version de référence, à dire avec ses mots (texte de Faustine).
 
-*[Diapo 11 — CVRP : Clarke & Wright (1964)]*
+*[Diapo 12 — CVRP : Clarke & Wright (1964)]*
 
 > Chaque client a une demande, chaque camion une capacité. Clarke et Wright part d'un camion par client, en aller-retour. *(Montrer le schéma.)* Si un même camion enchaîne i et j, on évite le retour de i au dépôt et l'aller vers j, et on ajoute le trajet de i à j : c'est l'économie.
 >
 > On trie les économies de la plus grande à la plus petite, et on fusionne dans cet ordre, si i et j sont au bout de deux tournées différentes et si la charge tient dans le camion.
 
-*[Diapo 12 — Or-opt, vérifications et résultats]*
+*[Diapo 13 — Or-opt, vérifications et résultats]*
 
 > Or-opt améliore ensuite en déplaçant un à trois clients vers une meilleure place, dans la même tournée ou dans une autre. Chaque solution est vérifiée automatiquement : chaque client servi une fois, capacité respectée.
 >
@@ -42,9 +42,9 @@ Version de référence, à dire avec ses mots (texte de Faustine).
 
 ## À préparer
 
-- [x] Schéma de l'économie : `figures/schema_economie.png` (diapo 11).
+- [x] Schéma de l'économie : `figures/schema_economie.png` (diapo 12).
 - [x] Tournées en couleurs sur Lyon : `figures/cvrp.png` (annexe).
-- [x] Tableau B4 sur A-n32-k5 (diapo 12).
+- [x] Tableau B4 sur A-n32-k5 (diapo 13).
 
 ## À vérifier
 

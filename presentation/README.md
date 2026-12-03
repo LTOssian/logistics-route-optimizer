@@ -11,18 +11,18 @@ Chaque note suit le même format :
 
 Tous les chiffres viennent des benchmarks (phase 7, `benchmarks/results/` sur `main`). On n'écrit aucun chiffre qui ne sort pas de ces fichiers.
 
-## Déroulé (cible 11 min, marge pour les transitions et les imprévus)
+## Déroulé (cible 11 min 15, marge pour les transitions et les imprévus)
 
 | # | Partie | Diapos | Durée | Fin à |
 |---|---|---|---|---|
 | 1 | [[01_probleme\|Problème et modélisation]] | 1–2 | 1:00 | 1:00 |
 | 2 | [[02_donnees_osm\|Des données OSM au graphe]] | 3–4 | 1:00 | 2:00 |
-| 3 | [[03_dijkstra\|Dijkstra]] | 5–6 | 1:45 | 3:45 |
-| 4 | [[04_astar\|A\*]] | 7–8 | 1:15 | 5:00 |
-| 5 | [[05_tsp\|Matrice et TSP]] | 9–10 | 1:45 | 6:45 |
-| 6 | [[06_cvrp\|CVRP]] | 11–12 | 1:45 | 8:30 |
-| 7 | [[07_demo\|Démo live]] | 13 | 1:30 | 10:00 |
-| 8 | [[08_conclusion\|Bilan, limites]] | 14–16 | 1:00 | 11:00 |
+| 3 | [[03_dijkstra\|Dijkstra]] | 5–7 | 2:00 | 4:00 |
+| 4 | [[04_astar\|A\*]] | 8–9 | 1:15 | 5:15 |
+| 5 | [[05_tsp\|Matrice et TSP]] | 10–11 | 1:45 | 7:00 |
+| 6 | [[06_cvrp\|CVRP]] | 12–13 | 1:45 | 8:45 |
+| 7 | [[07_demo\|Démo live]] | 14 | 1:30 | 10:15 |
+| 8 | [[08_conclusion\|Bilan, limites]] | 15–17 | 1:00 | 11:15 |
 
 Les durées sont celles du texte oral de Faustine (une section « Texte oral » par note), qui sert de référence pour les répétitions.
 

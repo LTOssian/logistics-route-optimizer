@@ -8,7 +8,7 @@ On construit une tournée rapide avec le plus proche voisin, puis 2-opt la racco
 
 ## Diapos
 
-**Diapo 9 — De la matrice à la tournée**
+**Diapo 10 — De la matrice à la tournée**
 
 - Points : le dépôt et N clients tirés au hasard parmi les nœuds du graphe (graine fixe).
 - Un Dijkstra par point, qu'on arrête dès que tous les autres points sont extraits du tas (leur distance est alors définitive).
@@ -19,7 +19,7 @@ On construit une tournée rapide avec le plus proche voisin, puis 2-opt la racco
 - 2-opt : on retire deux arêtes `(a, b)` et `(c, d)`, on reconnecte en `(a, c)` et `(b, d)` en inversant le segment entre les deux. On garde le changement si `d(a,b) + d(c,d) > d(a,c) + d(b,d)`. On recommence jusqu'à ce qu'aucun échange n'améliore. `O(N²)` par passe.
 - Schéma : une tournée qui se croise, puis décroisée.
 
-**Diapo 10 — Est-ce que c'est bon ?**
+**Diapo 11 — Est-ce que c'est bon ?**
 
 - Référence exacte : Held-Karp (programmation dynamique, `O(N² · 2^N)`), utilisé jusqu'à 15 points (la mémoire en `N · 2^N` limite au-delà).
 - Instance publique `berlin52` (TSPLIB), dont l'optimum est publié.
@@ -29,13 +29,13 @@ On construit une tournée rapide avec le plus proche voisin, puis 2-opt la racco
 
 Version de référence, à dire avec ses mots (texte de Faustine).
 
-*[Diapo 9 — De la matrice à la tournée]*
+*[Diapo 10 — De la matrice à la tournée]*
 
 > On range le dépôt en case 0 et les clients ensuite, tirés avec une graine fixe. Un Dijkstra par point, arrêté dès que tous les autres points sont sortis du tas, donc avec leur distance définitive, remplit la matrice des distances.
 >
 > Pour la tournée, on commence par le plus proche voisin : toujours aller au client non visité le plus proche. C'est rapide, mais les trajets finissent par se croiser. *(Montrer le schéma.)* 2-opt les décroise : on remplace deux arêtes par les deux autres possibles, en parcourant le morceau du milieu à l'envers, et on garde si c'est plus court. On recommence jusqu'à ce que plus rien n'améliore.
 
-*[Diapo 10 — Est-ce que c'est bon ?]*
+*[Diapo 11 — Est-ce que c'est bon ?]*
 
 > Pour juger, il faut l'optimum. Held-Karp le calcule exactement, mais il est exponentiel, donc limité à 15 points. Sur dix tirages de 15 points à Lyon, 2-opt est à 0,7 % de l'optimum en moyenne, et le trouve une fois sur deux.
 >
@@ -43,9 +43,9 @@ Version de référence, à dire avec ses mots (texte de Faustine).
 
 ## À préparer
 
-- [x] Schéma 2-opt : `figures/schema_2opt.png` (diapo 9).
+- [x] Schéma 2-opt : `figures/schema_2opt.png` (diapo 10).
 - [x] Tournée NN puis NN + 2-opt sur Lyon : `figures/tsp_nn_2opt.png` (annexe).
-- [x] Tableau B3 sur berlin52 (diapo 10).
+- [x] Tableau B3 sur berlin52 (diapo 11).
 
 ## À vérifier
 
