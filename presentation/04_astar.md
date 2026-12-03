@@ -1,6 +1,6 @@
 # 4. A\*
 
-Orateur : à définir — 1 min 30 · Vocabulaire : [[glossaire]]
+Orateur : à définir — 1 min 15 · Vocabulaire : [[glossaire]]
 
 ## Message clé
 
@@ -26,9 +26,17 @@ A\* explore beaucoup moins de nœuds que Dijkstra et trouve exactement la même 
 
 ## Texte oral
 
-> A\*, c'est Dijkstra avec une boussole. En plus de la distance déjà parcourue, on ajoute une estimation de ce qui reste : la distance à vol d'oiseau jusqu'à la cible. Le tas favorise donc les nœuds qui vont dans la bonne direction.
+Version de référence, à dire avec ses mots (texte de Faustine).
+
+*[Diapo 7 — A\* : Dijkstra avec une boussole]*
+
+> A étoile, c'est Dijkstra avec une boussole. À la distance parcourue, on ajoute une estimation du reste : le vol d'oiseau jusqu'à la cible. *(Montrer l'image.)* Sur la requête de la démo, Dijkstra s'étend en disque, A étoile file vers la cible.
+
+*[Diapo 8 — Pourquoi c'est encore optimal]*
+
+> On ne perd pas l'optimalité, parce qu'une route n'est jamais plus courte que la ligne droite : l'estimation ne surestime jamais. C'est le résultat de Hart, Nilsson et Raphael, en 1968. On l'a vérifié : A étoile et Dijkstra trouvent toujours la même distance.
 >
-> La question, c'est : est-ce qu'on perd l'optimalité ? Non, si l'heuristique ne surestime jamais. Et une route ne peut pas être plus courte que la ligne droite. C'est le résultat de l'article de Hart, Nilsson et Raphael en 1968. On l'a vérifié en comparant la distance trouvée par A\* et par Dijkstra sur toutes nos requêtes. Par contre, sur notre plus grand graphe, A\* traite quatre fois moins de nœuds, et va deux fois plus vite.
+> En comparant avec un Dijkstra lui aussi arrêté à la cible, A étoile traite 23 % des nœuds sur notre plus grande carte, et va deux fois plus vite. Sur la plus petite, il est même un peu plus lent : calculer l'estimation coûte plus que les nœuds évités.
 
 ## À préparer
 
@@ -41,4 +49,5 @@ A\* explore beaucoup moins de nœuds que Dijkstra et trouve exactement la même 
 
 ## Transition
 
-> On sait aller d'un point à un autre. Maintenant on a N clients à livrer.
+> On sait aller d'un point à un autre. Passons à plusieurs clients.
+

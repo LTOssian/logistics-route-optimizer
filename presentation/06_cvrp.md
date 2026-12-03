@@ -1,6 +1,6 @@
 # 6. CVRP — plusieurs véhicules à capacité limitée
 
-Orateur : à définir — 2 min · Vocabulaire : [[glossaire]]
+Orateur : à définir — 1 min 45 · Vocabulaire : [[glossaire]]
 
 ## Message clé
 
@@ -26,9 +26,19 @@ Clarke & Wright fusionne des allers-retours en tournées tant que la capacité l
 
 ## Texte oral
 
-> Avec plusieurs camions, il faut décider qui livre qui. L'heuristique de Clarke et Wright part d'une solution absurde : un camion par client, qui fait l'aller-retour. Ensuite on se demande combien on économise si un même camion enchaîne deux clients i et j : on évite un retour et un aller, et on ajoute le trajet de i à j. On trie ces économies et on fusionne les tournées dans cet ordre, tant que le camion n'est pas plein.
+Version de référence, à dire avec ses mots (texte de Faustine).
+
+*[Diapo 11 — CVRP : Clarke & Wright (1964)]*
+
+> Chaque client a une demande, chaque camion une capacité. Clarke et Wright part d'un camion par client, en aller-retour. *(Montrer le schéma.)* Si un même camion enchaîne i et j, on évite le retour de i au dépôt et l'aller vers j, et on ajoute le trajet de i à j : c'est l'économie.
 >
-> Ensuite Or-opt déplace des petits groupes de un à trois clients vers une meilleure position. Les demandes des clients sont tirées au hasard avec une graine fixe, pour que les résultats soient reproductibles. On vérifie automatiquement que chaque client est servi une fois et que la capacité est respectée.
+> On trie les économies de la plus grande à la plus petite, et on fusionne dans cet ordre, si i et j sont au bout de deux tournées différentes et si la charge tient dans le camion.
+
+*[Diapo 12 — Or-opt, vérifications et résultats]*
+
+> Or-opt améliore ensuite en déplaçant un à trois clients vers une meilleure place, dans la même tournée ou dans une autre. Chaque solution est vérifiée automatiquement : chaque client servi une fois, capacité respectée.
+>
+> Sur l'instance publique A-n32-k5, l'optimum est 784. Clarke et Wright est à 7,4 % au-dessus, Or-opt à 5,5 %, avec 5 camions comme l'optimum, en quelques dizaines de microsecondes.
 
 ## À préparer
 
@@ -43,4 +53,5 @@ Clarke & Wright fusionne des allers-retours en tournées tant que la capacité l
 
 ## Transition
 
-> Plutôt que d'autres chiffres, on vous montre l'outil en direct.
+> On vous montre tout ça en direct.
+
