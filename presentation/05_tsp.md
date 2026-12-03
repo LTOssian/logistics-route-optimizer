@@ -1,6 +1,6 @@
 # 5. Matrice de distances et TSP
 
-Orateur : à définir — 2 min · Vocabulaire : [[glossaire]]
+Orateur : à définir — 1 min 45 · Vocabulaire : [[glossaire]]
 
 ## Message clé
 
@@ -27,11 +27,19 @@ On construit une tournée rapide avec le plus proche voisin, puis 2-opt la racco
 
 ## Texte oral
 
-> Pour planifier une tournée, on a besoin de la distance entre chaque paire de points. On lance un Dijkstra par point et on l'arrête dès que tous les autres points sont traités. Le gain dépend de la position des points : on le mesure dans le benchmark B2.
+Version de référence, à dire avec ses mots (texte de Faustine).
+
+*[Diapo 9 — De la matrice à la tournée]*
+
+> On range le dépôt en case 0 et les clients ensuite, tirés avec une graine fixe. Un Dijkstra par point, arrêté dès que tous les autres points sont sortis du tas, donc avec leur distance définitive, remplit la matrice des distances.
 >
-> Le TSP est NP-difficile, donc on ne cherche pas l'optimum sur 100 points. On construit une première tournée avec le plus proche voisin : c'est rapide mais ça fait souvent des croisements. Ensuite 2-opt supprime ces croisements : on enlève deux arêtes, on reconnecte autrement, et on garde si c'est plus court.
+> Pour la tournée, on commence par le plus proche voisin : toujours aller au client non visité le plus proche. C'est rapide, mais les trajets finissent par se croiser. *(Montrer le schéma.)* 2-opt les décroise : on remplace deux arêtes par les deux autres possibles, en parcourant le morceau du milieu à l'envers, et on garde si c'est plus court. On recommence jusqu'à ce que plus rien n'améliore.
+
+*[Diapo 10 — Est-ce que c'est bon ?]*
+
+> Pour juger, il faut l'optimum. Held-Karp le calcule exactement, mais il est exponentiel, donc limité à 15 points. Sur dix tirages de 15 points à Lyon, 2-opt est à 0,7 % de l'optimum en moyenne, et le trouve une fois sur deux.
 >
-> Pour savoir si c'est bon, on calcule l'optimum exact avec Held-Karp sur des petites instances, et on teste aussi sur berlin52, une instance classique dont l'optimum est connu. Sur berlin52, le plus proche voisin est à 19 % de l'optimum, et le 2-opt descend à 7 %. Sur nos petites instances de Lyon, le 2-opt est à moins de 1 % de l'optimum, et il le trouve une fois sur deux.
+> Sur berlin52, une instance publique de 52 villes, le plus proche voisin est 19 % au-dessus de l'optimum publié, et 2-opt descend à 7 %. Il s'arrête sur un minimum local : il ne garantit pas l'optimum.
 
 ## À préparer
 
@@ -46,4 +54,5 @@ On construit une tournée rapide avec le plus proche voisin, puis 2-opt la racco
 
 ## Transition
 
-> Un seul camion ne suffit pas : chaque camion a une capacité. C'est le CVRP.
+> Mais un camion a une capacité. C'est le CVRP.
+

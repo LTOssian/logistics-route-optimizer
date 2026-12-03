@@ -1,6 +1,6 @@
 # 2. Des données OSM au graphe
 
-Orateur : à définir — 1 min 30 · Vocabulaire : [[glossaire]]
+Orateur : à définir — 1 min · Vocabulaire : [[glossaire]]
 
 ## Message clé
 
@@ -33,9 +33,17 @@ Source : `data/osm/lyon_<R>/meta.txt`, extraction du 26 novembre 2026, OSMnx 2.2
 
 ## Texte oral
 
-> Pour les données, on n'a pas écrit de parseur OpenStreetMap en C : ce serait un projet à lui seul. On utilise OSMnx en Python, qui télécharge les routes autour d'un point et les simplifie en intersections et tronçons. On renumérote les nœuds de 0 à n−1, ce qui permet au C d'utiliser de simples tableaux indexés par le numéro du nœud.
+Version de référence, à dire avec ses mots (texte de Faustine).
+
+*[Diapo 3 — D'OpenStreetMap au CSV]*
+
+> Les données viennent d'OpenStreetMap. Un script Python, avec la bibliothèque OSMnx, télécharge les routes ouvertes aux voitures dans un carré autour de la place Bellecour. Il renumérote les nœuds de 0 à n moins 1, pour que le C les range dans de simples tableaux. Les cartes sont gelées dans le dépôt, avec leur date, parce qu'OpenStreetMap change tous les jours.
 >
-> Côté C, on stocke le graphe en liste d'adjacence, parce qu'un réseau routier est très creux. Pour faire varier la taille, on prend des carrés de plus en plus grands autour du centre, de 500 mètres à 4 kilomètres de demi-côté.
+> *(Montrer la carte.)* Ici, le carré de 2 kilomètres : 1 886 intersections.
+
+*[Diapo 4 — Le graphe en C]*
+
+> En C, chaque nœud garde la liste de ses rues : c'est une liste d'adjacence. Il y a environ 3 rues par intersection. Sur notre plus grande carte, une matrice de tous les nœuds prendrait 228 mégaoctets, presque vides, contre moins d'un mégaoctet pour la liste. On ignore les sens uniques, et on fait varier la taille avec quatre carrés, de 154 à 5 344 nœuds.
 
 ## À préparer
 
@@ -52,4 +60,5 @@ Source : `data/osm/lyon_<R>/meta.txt`, extraction du 26 novembre 2026, OSMnx 2.2
 
 ## Transition
 
-> Maintenant qu'on a le graphe, voyons comment on y calcule un plus court chemin.
+> Sur ce graphe, on calcule des plus courts chemins.
+

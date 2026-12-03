@@ -1,6 +1,6 @@
 # 8. Conclusion et limites
 
-Orateur : à définir — 1 min 30 · Vocabulaire : [[glossaire]]
+Orateur : à définir — 1 min · Vocabulaire : [[glossaire]]
 
 ## Message clé
 
@@ -27,4 +27,17 @@ On a une chaîne complète, testée et mesurée. Ses limites sont connues et on 
 
 ## Texte oral
 
-> Pour conclure, on a une chaîne complète, de la carte OpenStreetMap jusqu'aux tournées de plusieurs camions, avec des tests de correction et des mesures. On a fait des choix de simplification, qu'on assume : on ignore les sens uniques et on optimise la distance plutôt que le temps. Pour aller plus loin, on pourrait utiliser les Contraction Hierarchies, la technique des GPS actuels, ou une métaheuristique pour sortir des minima locaux. Merci, on est prêts pour vos questions.
+Version de référence, à dire avec ses mots (texte de Faustine).
+
+*[Diapo 14 — Bilan : le compromis qualité / temps]*
+
+> On a une chaîne complète, de la carte jusqu'aux tournées, testée et mesurée. Trois leçons : la structure de données change l'ordre de grandeur, une heuristique admissible accélère sans rien perdre, et une amélioration locale gagne beaucoup pour presque rien. *(Montrer la figure.)* Sur la vraie carte, c'est la matrice qui coûte : 63 millisecondes pour 200 clients, contre 0,15 pour la tournée.
+
+*[Diapo 15 — Limites et suites]*
+
+> Nos limites : pas de sens uniques, la distance plutôt que le temps, des demandes simulées, et des minima locaux. Pour aller plus loin : les Contraction Hierarchies des GPS actuels, et le recuit simulé.
+
+*[Diapo 16 — Merci]*
+
+> Merci. On est prêts pour vos questions.
+

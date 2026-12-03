@@ -1,6 +1,6 @@
 # 7. Démo live
 
-Orateur : à définir — 1 min 45 · Vocabulaire : [[glossaire]]
+Orateur : à définir — 1 min 30 · Vocabulaire : [[glossaire]]
 
 ## Message clé
 
@@ -32,7 +32,25 @@ Les nœuds 285 et 5135 sont les plus proches de la place Bellecour et de la gare
 
 ## Ce qu'on dit pendant la démo
 
-> De Bellecour à la gare Part-Dieu, Dijkstra trouve 2 453 mètres et traite environ 1 600 nœuds. Même requête avec A\* : même distance, mais moins de 300 nœuds, six fois moins. Maintenant 12 livraisons : le plus proche voisin fait 22 km, le 2-opt descend à 17,8 km, et l'optimum exact est à 17,2 km, soit 3,5 % d'écart. Et 30 livraisons avec des camions de capacité 60 : 4 tournées. Le calcul de la matrice prend quelques millisecondes, les tournées quelques dizaines de microsecondes.
+Basculer sur le terminal, déjà ouvert à la racine du dépôt, police agrandie. Lancer `./demo.sh`, puis Entrée avant chaque étape.
+
+*Étape 1 — Dijkstra, Bellecour → gare Part-Dieu*
+
+> De Bellecour à la gare Part-Dieu : Dijkstra trouve 2 453 mètres, en traitant environ 1 600 nœuds.
+
+*Étape 2 — même requête avec A\**
+
+> Avec A étoile : même distance, mais moins de 300 nœuds. Six fois moins.
+
+*Étape 3 — TSP, 12 clients*
+
+> 12 livraisons : le plus proche voisin fait 22 kilomètres, 2-opt 17,8, et l'optimum exact 17,2. On est à 3,5 %.
+
+*Étape 4 — CVRP, 30 clients*
+
+> 30 livraisons, camions de capacité 60 : 33,6 kilomètres en 4 tournées, calculées en quelques millisecondes.
+
+Revenir aux diapos. Si la démo plante : ne pas chercher à corriger, dire « on passe à la vidéo de la démo » et lancer la vidéo de secours.
 
 ## Plan B
 

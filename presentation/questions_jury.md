@@ -1,6 +1,30 @@
 # Questions probables du prof
 
-Chaque membre doit pouvoir répondre à toutes ces questions, pas seulement sur sa partie. Réponses courtes, à compléter.
+Chaque membre doit pouvoir répondre à toutes ces questions, pas seulement sur sa partie (contrainte du cours).
+
+## Réponses en 30 secondes (fiche de Faustine)
+
+| Question | Réponse courte |
+|---|---|
+| Pourquoi pas de poids négatifs ? | L'invariant « extrait = définitif » tombe : un chemin pourrait raccourcir après coup. Il faudrait Bellman-Ford. Nos poids sont des longueurs, toujours positives. |
+| Pourquoi la lazy deletion ? | Un tas binaire ne sait pas retrouver un élément. On réinsère et on ignore les entrées périmées. Même ordre de grandeur : E log V. |
+| Pourquoi Haversine est admissible ? | Une rue est au moins aussi longue que le vol d'oiseau entre ses extrémités, donc tout chemin aussi. Elle est même consistante, donc on ne rouvre jamais un nœud fermé. |
+| A\* est-il toujours plus rapide ? | Non : à 500 m, il est un peu plus lent (2,7 contre 1,9 µs). Au pire, il explore autant que Dijkstra et calcule h en plus. |
+| Pourquoi s'arrêter quand la cible sort du tas ? | À la découverte, un meilleur chemin peut encore exister. Quand elle sort, tous les autres sont au moins aussi loin. |
+| Pourquoi avoir modifié des longueurs de rues ? | Des arrondis rendaient quelques rues plus courtes que le vol d'oiseau, de 1e-10 m. On les remonte d'au plus 1e-9 m pour garder A\* exact. |
+| Pourquoi le graphe non orienté ? | Pour une matrice symétrique : 2-opt inverse un segment, et le gain ne se calcule en 4 distances que si l'aller égale le retour. |
+| 2-opt donne-t-il l'optimum ? | Non, il s'arrête sur un minimum local. On mesure l'écart avec Held-Karp et berlin52. |
+| Pourquoi Held-Karp seulement jusqu'à 15 points ? | Temps en N² · 2^N et mémoire en N · 2^N : au-delà, ça explose. |
+| D'où vient l'économie de Clarke & Wright ? | On évite le retour i → dépôt et l'aller dépôt → j, et on ajoute i → j : s(i, j) = d(0,i) + d(0,j) − d(i,j). |
+| Le nombre de camions est-il imposé ? | Non, on minimise la distance totale : le nombre de camions est un résultat. |
+| Comment savez-vous que c'est juste ? | Oracle exhaustif pour Dijkstra, A\* égal à Dijkstra, Held-Karp et berlin52 pour le TSP, contrôle automatique des solutions CVRP, valgrind dans la CI. |
+| Comment avez-vous mesuré ? | Même machine, compilation `-O2`, `CLOCK_MONOTONIC`, 5 répétitions et médiane, graine 42. |
+| Résultats reproductibles ? | Graine 42, cartes gelées avec leur date, image Docker commune. |
+| Pourquoi le C ? | Imposé par le sujet. On gère la mémoire nous-mêmes, et les temps mesurés ne sont pas brouillés par un runtime. |
+| 1 588 nœuds dans la démo, mais 2 492 en moyenne dans les benchmarks ? | Ce n'est pas la même mesure : la démo est une seule requête (Bellecour → Part-Dieu), le benchmark est la moyenne de 100 paires tirées au hasard. |
+| Les chiffres de la démo sont-ils dans les CSV ? | Non : la démo (12 et 30 clients sur R = 2 000 m) n'est pas une configuration du benchmark. Les chiffres sont reproductibles en relançant `./demo.sh`, avec la même graine. |
+
+## Versions détaillées
 
 ## Plus court chemin
 

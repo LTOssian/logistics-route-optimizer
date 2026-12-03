@@ -1,6 +1,6 @@
 # 3. Dijkstra
 
-Orateur : à définir — 2 min · Vocabulaire : [[glossaire]]
+Orateur : à définir — 1 min 45 · Vocabulaire : [[glossaire]]
 
 ## Message clé
 
@@ -31,13 +31,21 @@ Sur la diapo 5, l'extrait de code (relâchement, 6 lignes) est simplifié : le d
 
 ## Texte oral
 
-> Dijkstra, c'est l'idée suivante : on part de la source, et à chaque étape on prend le nœud le plus proche qu'on n'a pas encore traité. Comme les poids sont positifs, aucun autre chemin ne pourra être plus court plus tard, donc sa distance est définitive. On relâche ses voisins et on recommence.
+Version de référence, à dire avec ses mots (texte de Faustine).
+
+*[Diapo 5 — Dijkstra]*
+
+> Dijkstra part de la source à distance zéro. À chaque étape, il prend le nœud non traité le plus proche et le fige. On peut le figer parce que les poids sont positifs : tous les autres nœuds sont au moins aussi loin, donc aucun chemin trouvé plus tard ne sera plus court. C'est l'invariant de Dijkstra.
 >
-> On l'a codé en deux temps. D'abord une version simple où on cherche le minimum en parcourant tout le tableau : c'est du V², facile à vérifier. Ensuite une version avec un tas binaire. Sur un graphe routier, chaque intersection a deux ou trois rues, donc E reste proche de V, et on passe à du (V + E) log V. Sur notre plus grand graphe, 5 344 nœuds, la version avec tas est 57 fois plus rapide : 0,29 milliseconde par requête au lieu de 16,7.
+> *(Montrer le code.)* Ensuite, il relâche les arêtes : si passer par ce nœud raccourcit le chemin vers un voisin, on met à jour sa distance et on note d'où on vient. À la fin, on remonte ces « d'où on vient » pour retrouver le chemin.
+
+*[Diapo 6 — Deux versions, et comment on sait que c'est juste]*
+
+> On a deux versions. La première cherche le minimum en parcourant tout le tableau : V au carré. La deuxième utilise un tas binaire, qui donne le minimum en temps logarithmique : V plus E, fois log V. Quand une distance s'améliore, on réinsère le nœud et on ignore l'ancienne copie : c'est la lazy deletion.
 >
-> Pour la correction, on compare à un oracle qui énumère tous les chemins sur des petits graphes.
+> *(Montrer la courbe.)* Sur notre plus grande carte, le tas fait une requête en 0,29 milliseconde contre 16,7 : 57 fois plus rapide.
 >
-> Pour toutes les mesures de la présentation : même machine, médiane de 5 répétitions, graine fixe. Le protocole complet est en annexe.
+> Pour la correction, on compare à un oracle qui énumère tous les chemins, sur 100 petits graphes aléatoires : zéro écart. Toutes nos mesures sont des médianes de 5 répétitions, avec une graine fixe.
 
 ## À préparer
 
@@ -50,4 +58,5 @@ Sur la diapo 5, l'extrait de code (relâchement, 6 lignes) est simplifié : le d
 
 ## Transition
 
-> Dijkstra explore dans toutes les directions, même à l'opposé de la cible. A\* corrige ça.
+> Dijkstra explore dans toutes les directions. A étoile corrige ça.
+

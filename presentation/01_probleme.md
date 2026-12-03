@@ -1,6 +1,6 @@
 # 1. Problème et modélisation
 
-Orateur : à définir — 1 min 15 · Vocabulaire : [[glossaire]]
+Orateur : à définir — 1 min · Vocabulaire : [[glossaire]]
 
 ## Message clé
 
@@ -22,7 +22,19 @@ Planifier des livraisons revient à enchaîner quatre problèmes de graphes clas
 
 ## Texte oral
 
-> Quand un livreur part le matin, il faut répondre à trois questions : par où passer entre deux adresses, dans quel ordre faire les livraisons, et si on a plusieurs camions, qui livre qui. On a modélisé la ville comme un graphe : les intersections sont les nœuds, les rues sont les arêtes, avec leur longueur en mètres. Ensuite on a quatre étages. Le plus court chemin entre deux points, puis une matrice des distances entre tous les clients, puis la tournée d'un seul véhicule, le TSP, et enfin la répartition sur plusieurs véhicules, le CVRP. Le TSP et le CVRP sont NP-difficiles, donc on utilise des heuristiques et on mesure à quelle distance on est de l'optimum.
+Version de référence, à dire avec ses mots (texte de Faustine).
+
+*[Diapo 1 — Titre]*
+
+> Bonjour. Nous sommes Louisan, Sofia et Faustine, et on va vous présenter notre projet : l'optimisation de tournées de livraison sur le vrai réseau routier de Lyon.
+
+*[Diapo 2 — Le problème et sa modélisation]*
+
+> Une entreprise livre des clients depuis un entrepôt. Elle doit répondre à trois questions : par où passer entre deux adresses, dans quel ordre livrer, et quel client mettre dans quel camion.
+>
+> On modélise la ville comme un graphe : les intersections sont les nœuds, les rues sont les arêtes, avec leur longueur en mètres. *(Montrer le schéma.)* Puis on monte quatre étages, chacun construit sur le précédent : le plus court chemin, la matrice des distances entre clients, la tournée d'un véhicule, le TSP, et la répartition sur plusieurs véhicules, le CVRP.
+>
+> Ces deux derniers problèmes sont NP-difficiles : on utilise des heuristiques, et on mesure leur écart à l'optimum.
 
 ## À préparer
 
@@ -31,4 +43,5 @@ Planifier des livraisons revient à enchaîner quatre problèmes de graphes clas
 
 ## Transition
 
-> Avant de calculer quoi que ce soit, il faut un graphe. Je vous montre d'où il vient.
+> Avant tout, il nous faut un graphe.
+
