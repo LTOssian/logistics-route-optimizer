@@ -13,35 +13,43 @@ Vocabulaire : [[glossaire]] · Questions sur les algorithmes : [[questions_jury]
 
 ```
 src/
-├── graph.{h,c}      graphe en liste d'adjacence + lecture du CSV
-├── heap.{h,c}       tas min binaire (clé = distance, ou f dans A*)
-├── dijkstra.{h,c}   3 versions : naive O(V²), tas, query (arrêt à la cible)
-├── astar.{h,c}      A* avec heuristique Haversine
-├── rng.{h,c}        générateur aléatoire xorshift64 (graine fixe)
-└── main.c           programme `lro` : path [--astar], tsp, cvrp
+├── graph.{h,c}            graphe en liste d'adjacence + lecture des CSV (arêtes, coordonnées)
+├── heap.{h,c}             tas min binaire (clé = distance, ou f dans A*)
+├── dijkstra.{h,c}         naive O(V²), tas, query (une cible), multi (plusieurs cibles)
+├── astar.{h,c}            A* avec heuristique Haversine
+├── distance_matrix.{h,c}  matrice (N+1) × (N+1), dépôt en 0, CSV
+├── points.{h,c}           dépôt (nœud le plus proche de Bellecour) et tirage des clients
+├── tsp.{h,c}              plus proche voisin, 2-opt, Held-Karp
+├── tsplib.{h,c}           lecture d'une instance TSPLIB (berlin52)
+├── vrp.{h,c}              demandes, Clarke & Wright, Or-opt, vérification d'une solution
+├── cvrplib.{h,c}          lecture d'une instance CVRPLIB (A-n32-k5)
+├── rng.{h,c}              générateur aléatoire xorshift64 (graine fixe)
+└── main.c                 programme `lro` : path [--astar], tsp, cvrp, et --export
 tests/
 ├── test_graph.c  test_heap.c  test_rng.c  test_dijkstra.c
-├── test_astar.c  compare A* à Dijkstra sur toy1, graphe aléatoire et Lyon
-├── test_oracle.c    compare Dijkstra à une recherche exhaustive
-└── test_expected.c  compare à data/toy/toy1.expected
+├── test_oracle.c          compare Dijkstra à une recherche exhaustive
+├── test_expected.c        compare à data/toy/toy1.expected
+├── test_astar.c           A* contre Dijkstra sur toy1, un graphe aléatoire et Lyon
+├── test_distance_matrix.c test_points.c
+└── test_tsp.c  test_vrp.c
+benchmarks/bench.c         B1 à B4 (compilé en -O2), run.sh, plot.py
 ```
 
 Qui dépend de qui :
 
 ```mermaid
 graph LR
-  main.c --> dijkstra
-  main.c --> astar
-  main.c --> graph
-  dijkstra --> heap
+  main.c --> astar --> dijkstra --> heap
   dijkstra --> graph
-  astar --> heap
-  astar --> dijkstra
-  astar --> graph
-  tests --> rng
+  main.c --> distance_matrix --> dijkstra
+  main.c --> points --> rng
+  main.c --> tsp
+  main.c --> vrp --> rng
+  tsplib --> distance_matrix
+  cvrplib --> distance_matrix
 ```
 
-`rng` sert aux tests et aux graphes de test d'A\* ; il servira aussi aux points de livraison et aux demandes (phases 4 à 6).
+`rng` tire les clients (`pick_points`), les demandes du CVRP (`vrp_make_demands`, avec la graine + 1) et les données des tests et des benchmarks.
 
 ### Le trajet d'une commande
 
@@ -146,6 +154,7 @@ typedef struct DijkstraResult {
   double *distances;  // distances[v] : meilleure distance connue depuis la source
   int *previous;      // previous[v] : nœud d'avant sur ce chemin, -1 si aucun
   int settled_count;  // nombre de nœuds traités (mesure du travail)
+  int *closed;        // closed[v] = 1 si v a été traité (tracé de la zone explorée)
 } DijkstraResult;
 ```
 
@@ -154,36 +163,41 @@ typedef struct DijkstraResult {
 | `dijkstra_naive` | parcours de tout le tableau, `O(V)` par étape → `O(V²)` | plus aucun nœud atteignable | V1, référence du benchmark |
 | `dijkstra` | tas → `O((V + E) log V)` | tas vide | V2, sert à la matrice (phase 4) |
 | `dijkstra_query` | tas | la **cible sort du tas** | `lro path`, comparaison équitable avec A\* |
+| `dijkstra_multi` | tas | **toutes les cibles** sont sorties du tas | une ligne de la matrice (phase 4) |
 
-`dijkstra` et `dijkstra_query` partagent la même fonction interne, `dijkstra_run(graph, source, target)`, avec `target = -1` pour « pas d'arrêt ».
+Les trois versions avec tas partagent une seule fonction interne, `dijkstra_run(graph, source, targets, target_count)` : `dijkstra` passe 0 cible (pas d'arrêt), `dijkstra_query` une cible, `dijkstra_multi` une liste. Un compteur `remaining` dit combien de cibles distinctes restent à figer.
 
 ### La boucle principale (version tas)
 
 ```c
 while (heap_pop(heap, &item)) {
   int current = item.node;
-  if (closed[current])        // entrée périmée : on l'ignore
+  if (closed[current])                 // entrée périmée (lazy deletion)
     continue;
   closed[current] = 1;
   result->settled_count++;
-  if (current == target)      // la distance de la cible est définitive
+  // arrêt quand la dernière cible sort du tas : sa distance est définitive
+  if (is_target != NULL && is_target[current] && --remaining == 0)
     break;
   for (Edge *edge = graph->adjacency[current]; edge != NULL; edge = edge->next) {
     double candidate = result->distances[current] + edge->weight;
     if (candidate < result->distances[edge->to]) {   // relâchement
       result->distances[edge->to] = candidate;
       result->previous[edge->to] = current;
-      heap_push(heap, candidate, edge->to);          // réinsertion
+      if (!heap_push(heap, candidate, edge->to))     // réinsertion
+        goto fail;
     }
   }
 }
 ```
 
+C'est le vrai code de `src/dijkstra.c`. La diapo 6 en montre une version raccourcie (une seule cible, `dist` et `prev` au lieu de `result->distances` et `result->previous`).
+
 À savoir expliquer ligne par ligne :
 
 - **Lazy deletion** : quand la distance d'un nœud s'améliore, on le réinsère au lieu de modifier l'ancienne entrée. L'ancienne sortira plus tard du tas, alors que le nœud est déjà fermé : `if (closed[current]) continue;` la jette. Le tas peut contenir jusqu'à E + 1 entrées, d'où `O(E log E)`, ce qui revient à `O(E log V)` puisque E ≤ V².
 - **Pourquoi on s'arrête au pop de la cible, pas quand on la découvre** : au moment où elle est découverte, un chemin plus court peut encore exister. Quand elle sort du tas, tous les nœuds restants sont au moins aussi loin, et les poids sont positifs : rien ne peut plus la raccourcir. C'est l'invariant de Dijkstra.
-- **Après `dijkstra_query`**, seule `distances[target]` est garantie ; les autres distances peuvent être provisoires.
+- **Après `dijkstra_query` ou `dijkstra_multi`**, seules les distances des cibles sont garanties ; les autres peuvent être provisoires.
 - **`settled_count`** compte le travail indépendamment de la machine. C'est la métrique comparée à A\*.
 
 ### Reconstruction du chemin : `dijkstra_path`
@@ -192,7 +206,7 @@ On remonte `previous[]` depuis la cible jusqu'à `-1` (la source). Deux passes :
 
 ### Gestion de la mémoire et `goto fail`
 
-`dijkstra_run` alloue cinq blocs : le résultat, `distances`, `previous`, `closed` et le tas. Si l'une échoue, ou si un `heap_push` échoue en cours de route, on saute à un seul bloc de nettoyage :
+`dijkstra_run` alloue le résultat, `distances`, `previous`, `closed`, le tableau `is_target` et le tas. En cas de succès, `closed` est confié au résultat (pour `--export`) ; le reste de travail est libéré. Si l'une échoue, ou si un `heap_push` échoue en cours de route, on saute à un seul bloc de nettoyage :
 
 ```c
 fail:
@@ -219,17 +233,25 @@ Xorshift64 (Marsaglia, 2003) : trois décalages et trois « ou exclusif » sur u
 - `rng_int(rng, bound)` prend le reste de la division par `bound`. Le léger biais du modulo est négligeable pour nos petites bornes.
 - `rng_double` garde 53 bits, la précision exacte d'un `double`, et divise par 2⁵³ : résultat dans [0, 1).
 
-Points faibles connus : `rng_next` et `rng_double` ne vérifient pas `NULL` (#17).
+Toutes les fonctions acceptent `NULL` sans planter (elles renvoient 0), ce que vérifie `test_rng`.
 
 ---
 
 ## 6. Le programme `lro` (`src/main.c`)
 
-- `main` regarde `argv[1]` et appelle `cmd_path`, `cmd_tsp` ou `cmd_cvrp`.
-- `cmd_tsp` et `cmd_cvrp` sont des squelettes qui renvoient 2 : les phases 5 et 6 n'ont qu'à remplir leur fonction, sans conflit sur le reste du fichier.
-- Codes de retour : 0 si tout va bien, 1 en cas d'erreur ou s'il n'y a pas de chemin, 2 si la commande n'est pas encore codée. `make test` vérifie aussi la sortie de `lro path` sur le graphe jouet.
-- La source et la cible sont lues par `parse_int`, qui utilise `strtol` : `abc` et `4x` donnent une erreur, alors qu'`atoi` les aurait lus comme 0 et 4.
-- `--astar <nodes.csv>` : `cmd_path` charge les coordonnées après avoir vérifié les bornes, puis appelle `astar` à la place de `dijkstra_query`.
+`main` regarde `argv[1]` et appelle `cmd_path`, `cmd_tsp` ou `cmd_cvrp` :
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `lro path <edges.csv> <source> <cible> [--astar <nodes.csv>]` | `dijkstra_query` ou `astar` ; affiche la distance, les nœuds traités, le temps, le chemin (abrégé au-delà de 12 nœuds) |
+| `lro tsp <dossier> --points N [--seed S]` | dépôt au plus près de Bellecour, N clients tirés, matrice, NN puis 2-opt, et Held-Karp si 15 points ou moins |
+| `lro cvrp <dossier> --points N [--capacity Q] [--seed S]` | même dépôt et mêmes clients, demandes tirées, Clarke & Wright puis Or-opt, une ligne par tournée |
+
+- `load_graph_folder` lit `edges.csv` et `nodes.csv` d'un dossier `data/osm/lyon_<R>` ; `tsp` et `cvrp` le partagent, donc ils partent du même dépôt.
+- Les nombres sont lus par `parse_int` (`strtol`) : `abc` ou `4x` donnent une erreur, là où `atoi` aurait lu 0 et 4. `cvrp` refuse une option répétée, une graine négative et une capacité sous `VRP_MAX_DEMAND` (sinon un client pourrait ne tenir dans aucun camion).
+- Chaque étape affiche son temps (`now_ms`, `CLOCK_MONOTONIC`, une seule mesure : un ordre de grandeur pour la démo). `lro` est compilé en `-O2 -g`.
+- `--export <fichier.csv>`, toujours en dernière option, écrit les nœuds à tracer (`couche,ordre,noeud`) pour `scripts/plot_route.py`. Une erreur d'écriture (disque plein) est détectée au `fclose`.
+- Codes de retour : 0 si tout va bien, 1 en cas d'erreur. `make test` lance les trois commandes et vérifie les refus.
 
 ---
 
@@ -244,6 +266,10 @@ Points faibles connus : `rng_next` et `rng_double` ne vérifient pas `NULL` (#17
 | `test_expected` | distances **et** chemins de `data/toy/toy1.expected` (graphe du CLRS) |
 | `test_oracle` | les trois versions contre une recherche exhaustive |
 | `test_astar` | formule de Haversine, A\* contre Dijkstra sur `toy1`, sur un graphe aléatoire de 400 nœuds, sur `lyon_500` et `lyon_2000` |
+| `test_distance_matrix` | diagonale nulle, symétrie exacte, inégalité triangulaire, égalité avec un Dijkstra complet, arrêt anticipé, CSV relu à l'identique, fichiers mal formés |
+| `test_points` | dépôt au plus près du centre, clients sans doublon, même graine → mêmes points |
+| `test_tsp` | carré croisé décroisé par 2-opt, propriétés sur matrices aléatoires (tournée valide, 2-opt ≤ NN, ≥ Held-Karp), distances toutes égales (2-opt s'arrête), berlin52 |
+| `test_vrp` | solutions valides (chaque client une fois, capacité, dépôt → dépôt), Or-opt ne dégrade jamais et s'arrête, lecteur CVRPLIB et fichiers mal formés, A-n32-k5 = 842 puis 827 avec 5 véhicules |
 
 ### L'oracle exhaustif
 
@@ -284,7 +310,7 @@ Les distances sont comparées avec une tolérance (`fabs(a − b) < 1e-9`) : deu
 
 ---
 
-## 9. Phases suivantes (à remplir après chaque merge)
+## 9. Les phases en détail
 
 Pour chaque phase : fichiers, fonction clé avec un extrait court, choix à justifier, tests, points faibles connus.
 
@@ -420,16 +446,13 @@ if length < floor:
 - Sans le cache local, une régénération télécharge la carte OSM du jour : nœuds et numérotation peuvent changer. C'est pour ça que les jeux sont committés et gelés.
 - `run_at` est l'heure d'exécution du script, pas la date de la base OSM.
 
-### Phase 4 — Matrice de distances (#5)
+### Phase 4 — Matrice de distances (#5, PR #22)
 
-
-# Phase 4 — Matrice de distances
-
-1. En une phrase
+#### En une phrase
 
 On choisit un **dépôt** (carrefour le plus proche de Bellecour) et **N clients** tirés au hasard (graine 42), puis on calcule la **distance routière réelle** entre chaque paire de points avec Dijkstra. Le résultat est rangé dans une matrice `(N+1) × (N+1)` qu'on peut enregistrer et relire en CSV.
 
-2. Pourquoi une matrice ?
+#### Pourquoi une matrice ?
 
 Le TSP et le CVRP ne raisonnent pas sur la carte. Ils ont seulement besoin de savoir « combien de mètres entre le point i et le point j ». Ces algorithmes demandent cette distance des milliers de fois. On la calcule donc **une seule fois** avec Dijkstra, puis chaque lecture coûte `O(1)`.
 
@@ -446,7 +469,7 @@ TSP / CVRP (phases 5 et 6) : ne lisent plus que la matrice
 Convention : **le dépôt est toujours à l'indice 0**, les clients aux indices `1..N`.
 
 ---
-3. Fichiers modifiés et ajoutés
+#### Fichiers modifiés et ajoutés
 
 |Fichier|Statut|Contenu|
 |---|---|---|
@@ -461,7 +484,7 @@ Convention : **le dépôt est toujours à l'indice 0**, les clients aux indices 
 
 ---
 
-4. Les fonctions, une par une
+#### Les fonctions, une par une
 
 4.1 `dijkstra_multi()` — `src/dijkstra.c`
 
@@ -596,7 +619,7 @@ int *pick_points(int node_count, int depot, int client_count, uint64_t seed);
 
 ---
 
-5. Tests — comment on sait que c'est juste
+#### Tests
 
 `make test` lance les deux nouveaux tests. La CI les passe aussi sous **valgrind**, qui ne signale aucune fuite mémoire.
 
@@ -618,7 +641,7 @@ int *pick_points(int node_count, int depot, int client_count, uint64_t seed);
 
 ---
 
-6. Questions probables à l'oral
+#### Questions probables à l'oral
 
 **Q : Pourquoi N Dijkstra et pas un algorithme many-to-many ?** C'est simple et correct, avec une complexité `O(N · (V+E) log V)`. Le many-to-many avancé (par exemple avec les Contraction Hierarchies) est un bonus hors périmètre, comme décidé dans le `PLAN.md`.
 
@@ -635,14 +658,88 @@ int *pick_points(int node_count, int depot, int client_count, uint64_t seed);
 **Q : Pourquoi une graine fixe ?** Pour la reproductibilité. Tout le monde, sur n'importe quelle machine, obtient les mêmes clients, donc les mêmes résultats à comparer.
 
 
-### Phase 5 — TSP (#6)
+### Phase 5 — TSP (#6, PR #24)
 
-*À remplir.* À couvrir : plus proche voisin, le mouvement 2-opt et l'inversion du segment, le calcul du gain sans recalculer toute la tournée, Held-Karp et sa table indexée par des ensembles en bits.
+**Fichiers** : `src/tsp.{h,c}` (travaille sur une matrice à plat `d[i * n + j]`, sans le graphe), `src/tsplib.{h,c}` (berlin52), `tests/test_tsp.c`.
 
-### Phase 6 — CVRP (#7)
+#### Plus proche voisin : `tsp_nearest_neighbor`
 
-*À remplir.* À couvrir : le calcul et le tri des économies, les conditions de fusion de deux tournées (extrémités, capacité), Or-opt, la fonction qui vérifie une solution.
+On part du dépôt (indice 0) et on va toujours au point non visité le plus proche ; en cas d'égalité, le plus petit indice, pour un résultat reproductible. `O(N²)`.
 
-### Phase 7 — Benchmarks (#8)
+#### 2-opt : `tsp_two_opt`
 
-*À remplir.* À couvrir : la mesure du temps avec `CLOCK_MONOTONIC`, la médiane de 5 répétitions, la compilation en `-O2`, le format des résultats et le script de tracé.
+```c
+double gain = d[a * n + b] + d[c * n + e] - d[a * n + c] - d[b * n + e];
+if (gain > TSP_EPSILON * length) {
+  reverse_segment(tour, i + 1, j);   // la tournée devient a, c, ..., b, e
+  length -= gain;
+}
+```
+
+- Pour deux arêtes `(a, b)` et `(c, e)`, on regarde si `(a, c)` et `(b, e)` sont plus courtes. Le gain se calcule avec **4 distances**, sans recalculer la tournée, parce que la matrice est symétrique : le segment retourné a la même longueur dans les deux sens.
+- On accepte la première amélioration trouvée et on recommence des passes jusqu'à une passe sans échange : c'est un **minimum local**.
+- `TSP_EPSILON = 1e-9` (relatif à la longueur) : sans seuil, des gains de l'ordre de l'arrondi feraient tourner l'algorithme en boucle.
+- `tour[0]` reste le dépôt : on ne retourne jamais un segment qui le contient.
+
+#### Held-Karp : `tsp_held_karp`
+
+Programmation dynamique : `cost[mask][k]` est le plus court chemin qui part du dépôt, visite exactement les clients de l'ensemble `mask` (codé en bits) et finit en `k`. On étend chaque chemin d'un client, puis on ferme la tournée vers le dépôt. Temps `O(N² · 2^N)`, mémoire `O(N · 2^N)` : 1,8 Mo pour 15 points, d'où la limite `TSP_HELD_KARP_MAX = 15`.
+
+#### berlin52 : `tsplib_load_euc2d`
+
+52 lieux de Berlin, optimum publié 7 542. Le lecteur arrondit les distances à l'entier le plus proche, comme TSPLIB : sans cet arrondi, l'optimum publié ne correspondrait pas.
+
+#### Questions probables
+
+- *Pourquoi 2-opt ne donne pas l'optimum ?* Il s'arrête sur un minimum local : aucun échange de deux arêtes n'améliore, mais un échange de trois pourrait.
+- *Pourquoi le gain en 4 distances est juste ?* Parce que la matrice est symétrique (graphe non orienté, matrice symétrisée).
+
+### Phase 6 — CVRP (#7, PR #25)
+
+**Fichiers** : `src/vrp.{h,c}`, `src/cvrplib.{h,c}` (A-n32-k5), `tests/test_vrp.c`.
+
+#### Demandes : `vrp_make_demands`
+
+Entiers de 1 à `VRP_MAX_DEMAND = 10`, tirés avec la graine + 1. Avec la même graine que les points, la demande dépendait du numéro du nœud (corrigé en review).
+
+#### Clarke & Wright : `vrp_clarke_wright`
+
+1. Un aller-retour par client.
+2. Calcul de toutes les économies `s(i, j) = d(0, i) + d(0, j) − d(i, j)` strictement positives, triées par ordre décroissant (`qsort`, égalités départagées par `(i, j)` pour un résultat reproductible).
+3. Pour chaque paire, dans l'ordre :
+
+```c
+if (route_i == route_j) continue;                                  // déjà ensemble
+if (chains.load[route_i] + chains.load[route_j] > capacity) continue; // trop lourd
+if (!is_end(&chains, i) || !is_end(&chains, j)) continue;          // pas en bout
+merge_routes(&chains, i, j);
+```
+
+Les tournées sont des listes doublement chaînées (`next`, `prev`, `head`, `tail`). `merge_routes` retourne une tournée si besoin pour que i soit la fin de la sienne et j le début de l'autre, puis les colle. `O(N² log N)`, dominé par le tri.
+
+#### Or-opt : `vrp_or_opt` et `move_segment`
+
+On essaie de déplacer chaque segment de 1 à 3 clients consécutifs vers une autre place, dans la même tournée ou dans une autre, à l'endroit ou à l'envers. Le gain = ce qu'on économise en retirant le segment − ce que coûte son insertion. On accepte s'il dépasse `VRP_EPSILON` (1e-9) fois la distance de départ et si la capacité de la tournée d'arrivée le permet. On recommence les passes jusqu'à ce que plus rien ne bouge ; les tournées vidées sont supprimées (`drop_empty_routes`).
+
+#### Vérification : `vrp_check`
+
+Chaque client servi exactement une fois, chaque tournée sous la capacité, des indices valides. Utilisée par les tests et par les benchmarks à chaque solution.
+
+#### A-n32-k5
+
+31 clients, capacité 100, optimum publié 784 avec 5 véhicules. Clarke & Wright donne 842 (+7,4 %), Or-opt 827 (+5,5 %), avec 5 véhicules : `test_a_n32_k5` vérifie ces trois chiffres.
+
+#### Questions probables
+
+- *Que se passe-t-il si i est au milieu d'une tournée ?* La fusion est refusée : i a déjà deux voisins.
+- *Le nombre de camions est-il imposé ?* Non, la flotte est libre : il sort de l'algorithme.
+
+### Phase 7 — Benchmarks (#8, PR #26)
+
+**Fichiers** : `benchmarks/bench.c`, `benchmarks/run.sh`, `benchmarks/plot.py`, résultats dans `benchmarks/results/*.csv`, figures dans `benchmarks/figures/`, environnement dans `benchmarks/ENV.md`.
+
+- **Mesure** : `CLOCK_MONOTONIC`, médiane de 5 répétitions, compilation en `-O2`, graine 42.
+- **Mesures courtes** (TSP et CVRP, parfois moins d'une microseconde) : l'horloge avance par pas d'environ 40 ns sous Docker sur Mac. Chaque répétition enchaîne donc les appels pendant au moins 1 ms (`MIN_MS`) puis divise, après un appel d'échauffement. 2-opt et Or-opt repartent à chaque appel de la solution de départ, recopiée hors chronométrage.
+- **Garde-fous** : le programme s'arrête si deux algorithmes donnent des distances différentes (B1), si une tournée est invalide (B3) ou si une solution CVRP ne passe pas `vrp_check` (B4).
+- **B1** : 4 algorithmes, 4 graphes, 100 paires. **B2** : matrice de 10 à 400 clients. **B3** : berlin52, 10 instances Lyon de 15 points avec Held-Karp, Lyon jusqu'à 200 clients. **B4** : A-n32-k5, Lyon jusqu'à 200 clients.
+- **Relancer** : `sh benchmarks/run.sh` dans Docker (environ 15 s). Les qualités (longueurs, distances, véhicules, nœuds traités) sont identiques bit à bit ; seuls les temps bougent de quelques pourcents.
