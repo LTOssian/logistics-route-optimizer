@@ -28,9 +28,9 @@ python scripts/plot_route.py --graph data/osm/lyon_2000 \
 $L cvrp data/osm/lyon_2000 --points 30 --capacity 60 --seed 42 \
   --export $E/cvrp.csv >/dev/null
 python scripts/plot_route.py --graph data/osm/lyon_2000 \
-  --panel $E/cvrp.csv "clients,tournee_*" "Clarke & Wright + Or-opt, capacité 60 : {longueur} km" \
+  --panel $E/cvrp.csv "clients,tournee_*" "C&W + Or-opt, Q = 60 : {longueur} km" \
   --out figures/cvrp.png
 python scripts/plot_route.py --graph data/osm/lyon_2000 \
-  --panel $E/cvrp.csv clients "Dépôt (Bellecour) et 30 clients tirés au hasard" \
+  --panel $E/cvrp.csv clients "Dépôt et 30 clients (graine 42)" \
   --out figures/zone_clients.png
 python scripts/schemas.py
