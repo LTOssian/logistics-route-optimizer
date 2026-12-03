@@ -658,14 +658,88 @@ int *pick_points(int node_count, int depot, int client_count, uint64_t seed);
 **Q : Pourquoi une graine fixe ?** Pour la reproductibilité. Tout le monde, sur n'importe quelle machine, obtient les mêmes clients, donc les mêmes résultats à comparer.
 
 
-### Phase 5 — TSP (#6)
+### Phase 5 — TSP (#6, PR #24)
 
-*À remplir.* À couvrir : plus proche voisin, le mouvement 2-opt et l'inversion du segment, le calcul du gain sans recalculer toute la tournée, Held-Karp et sa table indexée par des ensembles en bits.
+**Fichiers** : `src/tsp.{h,c}` (travaille sur une matrice à plat `d[i * n + j]`, sans le graphe), `src/tsplib.{h,c}` (berlin52), `tests/test_tsp.c`.
 
-### Phase 6 — CVRP (#7)
+#### Plus proche voisin : `tsp_nearest_neighbor`
 
-*À remplir.* À couvrir : le calcul et le tri des économies, les conditions de fusion de deux tournées (extrémités, capacité), Or-opt, la fonction qui vérifie une solution.
+On part du dépôt (indice 0) et on va toujours au point non visité le plus proche ; en cas d'égalité, le plus petit indice, pour un résultat reproductible. `O(N²)`.
 
-### Phase 7 — Benchmarks (#8)
+#### 2-opt : `tsp_two_opt`
 
-*À remplir.* À couvrir : la mesure du temps avec `CLOCK_MONOTONIC`, la médiane de 5 répétitions, la compilation en `-O2`, le format des résultats et le script de tracé.
+```c
+double gain = d[a * n + b] + d[c * n + e] - d[a * n + c] - d[b * n + e];
+if (gain > TSP_EPSILON * length) {
+  reverse_segment(tour, i + 1, j);   // la tournée devient a, c, ..., b, e
+  length -= gain;
+}
+```
+
+- Pour deux arêtes `(a, b)` et `(c, e)`, on regarde si `(a, c)` et `(b, e)` sont plus courtes. Le gain se calcule avec **4 distances**, sans recalculer la tournée, parce que la matrice est symétrique : le segment retourné a la même longueur dans les deux sens.
+- On accepte la première amélioration trouvée et on recommence des passes jusqu'à une passe sans échange : c'est un **minimum local**.
+- `TSP_EPSILON = 1e-9` (relatif à la longueur) : sans seuil, des gains de l'ordre de l'arrondi feraient tourner l'algorithme en boucle.
+- `tour[0]` reste le dépôt : on ne retourne jamais un segment qui le contient.
+
+#### Held-Karp : `tsp_held_karp`
+
+Programmation dynamique : `cost[mask][k]` est le plus court chemin qui part du dépôt, visite exactement les clients de l'ensemble `mask` (codé en bits) et finit en `k`. On étend chaque chemin d'un client, puis on ferme la tournée vers le dépôt. Temps `O(N² · 2^N)`, mémoire `O(N · 2^N)` : 1,8 Mo pour 15 points, d'où la limite `TSP_HELD_KARP_MAX = 15`.
+
+#### berlin52 : `tsplib_load_euc2d`
+
+52 lieux de Berlin, optimum publié 7 542. Le lecteur arrondit les distances à l'entier le plus proche, comme TSPLIB : sans cet arrondi, l'optimum publié ne correspondrait pas.
+
+#### Questions probables
+
+- *Pourquoi 2-opt ne donne pas l'optimum ?* Il s'arrête sur un minimum local : aucun échange de deux arêtes n'améliore, mais un échange de trois pourrait.
+- *Pourquoi le gain en 4 distances est juste ?* Parce que la matrice est symétrique (graphe non orienté, matrice symétrisée).
+
+### Phase 6 — CVRP (#7, PR #25)
+
+**Fichiers** : `src/vrp.{h,c}`, `src/cvrplib.{h,c}` (A-n32-k5), `tests/test_vrp.c`.
+
+#### Demandes : `vrp_make_demands`
+
+Entiers de 1 à `VRP_MAX_DEMAND = 10`, tirés avec la graine + 1. Avec la même graine que les points, la demande dépendait du numéro du nœud (corrigé en review).
+
+#### Clarke & Wright : `vrp_clarke_wright`
+
+1. Un aller-retour par client.
+2. Calcul de toutes les économies `s(i, j) = d(0, i) + d(0, j) − d(i, j)` strictement positives, triées par ordre décroissant (`qsort`, égalités départagées par `(i, j)` pour un résultat reproductible).
+3. Pour chaque paire, dans l'ordre :
+
+```c
+if (route_i == route_j) continue;                                  // déjà ensemble
+if (chains.load[route_i] + chains.load[route_j] > capacity) continue; // trop lourd
+if (!is_end(&chains, i) || !is_end(&chains, j)) continue;          // pas en bout
+merge_routes(&chains, i, j);
+```
+
+Les tournées sont des listes doublement chaînées (`next`, `prev`, `head`, `tail`). `merge_routes` retourne une tournée si besoin pour que i soit la fin de la sienne et j le début de l'autre, puis les colle. `O(N² log N)`, dominé par le tri.
+
+#### Or-opt : `vrp_or_opt` et `move_segment`
+
+On essaie de déplacer chaque segment de 1 à 3 clients consécutifs vers une autre place, dans la même tournée ou dans une autre, à l'endroit ou à l'envers. Le gain = ce qu'on économise en retirant le segment − ce que coûte son insertion. On accepte s'il dépasse `VRP_EPSILON` (1e-9) fois la distance de départ et si la capacité de la tournée d'arrivée le permet. On recommence les passes jusqu'à ce que plus rien ne bouge ; les tournées vidées sont supprimées (`drop_empty_routes`).
+
+#### Vérification : `vrp_check`
+
+Chaque client servi exactement une fois, chaque tournée sous la capacité, des indices valides. Utilisée par les tests et par les benchmarks à chaque solution.
+
+#### A-n32-k5
+
+31 clients, capacité 100, optimum publié 784 avec 5 véhicules. Clarke & Wright donne 842 (+7,4 %), Or-opt 827 (+5,5 %), avec 5 véhicules : `test_a_n32_k5` vérifie ces trois chiffres.
+
+#### Questions probables
+
+- *Que se passe-t-il si i est au milieu d'une tournée ?* La fusion est refusée : i a déjà deux voisins.
+- *Le nombre de camions est-il imposé ?* Non, la flotte est libre : il sort de l'algorithme.
+
+### Phase 7 — Benchmarks (#8, PR #26)
+
+**Fichiers** : `benchmarks/bench.c`, `benchmarks/run.sh`, `benchmarks/plot.py`, résultats dans `benchmarks/results/*.csv`, figures dans `benchmarks/figures/`, environnement dans `benchmarks/ENV.md`.
+
+- **Mesure** : `CLOCK_MONOTONIC`, médiane de 5 répétitions, compilation en `-O2`, graine 42.
+- **Mesures courtes** (TSP et CVRP, parfois moins d'une microseconde) : l'horloge avance par pas d'environ 40 ns sous Docker sur Mac. Chaque répétition enchaîne donc les appels pendant au moins 1 ms (`MIN_MS`) puis divise, après un appel d'échauffement. 2-opt et Or-opt repartent à chaque appel de la solution de départ, recopiée hors chronométrage.
+- **Garde-fous** : le programme s'arrête si deux algorithmes donnent des distances différentes (B1), si une tournée est invalide (B3) ou si une solution CVRP ne passe pas `vrp_check` (B4).
+- **B1** : 4 algorithmes, 4 graphes, 100 paires. **B2** : matrice de 10 à 400 clients. **B3** : berlin52, 10 instances Lyon de 15 points avec Held-Karp, Lyon jusqu'à 200 clients. **B4** : A-n32-k5, Lyon jusqu'à 200 clients.
+- **Relancer** : `sh benchmarks/run.sh` dans Docker (environ 15 s). Les qualités (longueurs, distances, véhicules, nœuds traités) sont identiques bit à bit ; seuls les temps bougent de quelques pourcents.
