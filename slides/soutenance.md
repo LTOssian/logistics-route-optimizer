@@ -276,7 +276,8 @@ while (heap_pop(heap, &item)) {            // le plus proche non figé
 # Est-ce que c'est bon ?
 
 - Optimum exact par **Held-Karp** (`O(N² · 2^N)`) jusqu'à 15 points
-- Instance publique **berlin52** (TSPLIB, 52 villes, optimum publié 7 542)
+- **berlin52** : 52 lieux de Berlin, une instance de référence de la TSPLIB (la bibliothèque publique de problèmes de TSP), dont l'optimum est connu : 7 542
+- 52 points, c'est trop pour Held-Karp : berlin52 donne quand même un écart à l'optimum
 
 | berlin52 | Longueur | Écart à l'optimum | Temps |
 |---|---|---|---|
