@@ -8,14 +8,14 @@ A\* explore beaucoup moins de nœuds que Dijkstra et trouve exactement la même 
 
 ## Diapos
 
-**Diapo 7 — f = g + h**
+**Diapo 8 — f = g + h**
 
 - `g(n)` : distance réelle depuis la source.
 - `h(n)` : estimation du reste, ici la distance Haversine (vol d'oiseau sur la sphère) jusqu'à la cible.
 - On extrait le nœud de plus petit `f = g + h` au lieu du plus petit `g`.
 - Article : Hart, Nilsson et Raphael (1968), qui prouvent l'optimalité si `h` est admissible.
 
-**Diapo 8 — Pourquoi c'est encore optimal**
+**Diapo 9 — Pourquoi c'est encore optimal**
 
 - Admissible : une route est toujours au moins aussi longue que le vol d'oiseau, donc `h(n) ≤ distance réelle restante`.
 - Consistante : `h(u) ≤ w(u, v) + h(v)` (inégalité triangulaire), donc pas besoin de rouvrir un nœud fermé.
@@ -28,11 +28,11 @@ A\* explore beaucoup moins de nœuds que Dijkstra et trouve exactement la même 
 
 Version de référence, à dire avec ses mots (texte de Faustine).
 
-*[Diapo 7 — A\* : Dijkstra avec une boussole]*
+*[Diapo 8 — A\* : Dijkstra avec une boussole]*
 
 > A étoile, c'est Dijkstra avec une boussole. À la distance parcourue, on ajoute une estimation du reste : le vol d'oiseau jusqu'à la cible. *(Montrer l'image.)* Sur la requête de la démo, Dijkstra s'étend en disque, A étoile file vers la cible.
 
-*[Diapo 8 — Pourquoi c'est encore optimal]*
+*[Diapo 9 — Pourquoi c'est encore optimal]*
 
 > On ne perd pas l'optimalité, parce qu'une route n'est jamais plus courte que la ligne droite : l'estimation ne surestime jamais. C'est le résultat de Hart, Nilsson et Raphael, en 1968. On l'a vérifié : A étoile et Dijkstra trouvent toujours la même distance.
 >
@@ -40,8 +40,8 @@ Version de référence, à dire avec ses mots (texte de Faustine).
 
 ## À préparer
 
-- [x] Image côte à côte : `figures/noeuds_explores.png` (diapo 7), Bellecour → gare Part-Dieu : 1 588 nœuds traités par Dijkstra, 272 par A\*.
-- [x] Chiffre clé du benchmark B1 (diapo 8) : 23 % des nœuds sur 5 344 nœuds (584 contre 2 492), temps divisé par 2.
+- [x] Image côte à côte : `figures/noeuds_explores.png` (diapo 8), Bellecour → gare Part-Dieu : 1 588 nœuds traités par Dijkstra, 272 par A\*.
+- [x] Chiffre clé du benchmark B1 (diapo 9) : 23 % des nœuds sur 5 344 nœuds (584 contre 2 492), temps divisé par 2.
 
 ## À vérifier
 
