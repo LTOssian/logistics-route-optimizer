@@ -22,7 +22,7 @@ On construit une tournée rapide avec le plus proche voisin, puis 2-opt la racco
 **Diapo 11 — Est-ce que c'est bon ?**
 
 - Référence exacte : Held-Karp (programmation dynamique, `O(N² · 2^N)`), utilisé jusqu'à 15 points (la mémoire en `N · 2^N` limite au-delà).
-- Instance publique `berlin52` (TSPLIB), dont l'optimum est publié.
+- `berlin52` : 52 lieux de Berlin (Grötschel), une instance de référence de la TSPLIB, la bibliothèque publique de problèmes de TSP. Son optimum est publié (7 542) : on ne peut pas le calculer nous-mêmes, 52 points c'est trop pour Held-Karp. Les distances sont dans les unités du fichier, pas en mètres.
 - Écart à l'optimum (benchmark B3) : sur berlin52, NN à +19,1 % et NN + 2-opt à +6,9 % ; sur 10 tirages Lyon de 15 points, NN à 10,9 % de Held-Karp en moyenne et 2-opt à 0,7 %, optimal dans 5 cas sur 10.
 
 ## Texte oral
@@ -39,7 +39,7 @@ Version de référence, à dire avec ses mots (texte de Faustine).
 
 > Pour juger, il faut l'optimum. Held-Karp le calcule exactement, mais il est exponentiel, donc limité à 15 points. Sur dix tirages de 15 points à Lyon, 2-opt est à 0,7 % de l'optimum en moyenne, et le trouve une fois sur deux.
 >
-> Sur berlin52, une instance publique de 52 villes, le plus proche voisin est 19 % au-dessus de l'optimum publié, et 2-opt descend à 7 %. Il s'arrête sur un minimum local : il ne garantit pas l'optimum.
+> Pour aller au-delà de 15 points, on prend berlin52 : 52 lieux de Berlin, une instance de référence de la TSPLIB, la bibliothèque publique de problèmes de TSP, dont l'optimum est connu. Le plus proche voisin est 19 % au-dessus de cet optimum, et 2-opt descend à 7 %. Il s'arrête sur un minimum local : il ne garantit pas l'optimum.
 
 ## À préparer
 
