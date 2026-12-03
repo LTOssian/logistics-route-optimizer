@@ -257,7 +257,14 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 
 # Démo
 
-`path` · `tsp` · `cvrp` sur Lyon, dans Docker
+```sh
+./demo.sh
+```
+
+1. Bellecour → gare Part-Dieu avec Dijkstra : 2 453 m, environ 1 600 nœuds traités
+2. Même requête avec A\* : même distance, moins de 300 nœuds
+3. Une tournée de 12 clients : 22,1 km, puis 17,8 km après 2-opt, pour un optimum à 17,2 km
+4. 30 clients, camions de capacité 60 : 4 tournées, 33,6 km
 
 <!-- Partie 7 : presentation/07_demo.md. Plan B : vidéo. -->
 
@@ -297,8 +304,6 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 # Merci
 
 Questions ?
-
-github.com/LTOssian/logistics-route-optimizer
 
 ---
 
