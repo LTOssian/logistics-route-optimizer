@@ -3,52 +3,95 @@ marp: true
 lang: fr
 paginate: true
 size: 16:9
-footer: "Optimisation de tournées logistiques · 4 décembre 2026"
+footer: "Algorithmie Comparative · 4 décembre 2026"
 style: |
+  /* DA « carnet technique » : papier, encre, un seul accent brique.
+     Polices embarquées (licence OFL) : Source Serif 4, IBM Plex Sans, IBM Plex Mono. */
+  @font-face { font-family: "Source Serif 4"; src: url("fonts/SourceSerif4-400.woff2") format("woff2"); font-weight: 200 900; font-style: normal; }
+  @font-face { font-family: "Source Serif 4"; src: url("fonts/SourceSerif4-400i.woff2") format("woff2"); font-weight: 200 900; font-style: italic; }
+  @font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-400.woff2") format("woff2"); font-weight: 100 700; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-400.woff2") format("woff2"); font-weight: 400; }
   :root {
-    --ink: #14213d;
-    --muted: #5c677d;
-    --accent: #1f6feb;
-    --accent-soft: #e8f0fe;
-    --todo: #b42318;
-    --line: #d0d7de;
+    --paper: #f7f4ee;
+    --ink: #1c1b19;
+    --muted: #6b6760;
+    --rule: #d9d3c7;
+    --accent: #b4361f;
+    --code-bg: #ece6da;
+    --todo: #b4361f;
   }
   section {
-    font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+    font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
     color: var(--ink);
-    background: #ffffff;
-    padding: 56px 72px;
-    font-size: 26px;
-    line-height: 1.45;
+    background: var(--paper);
+    padding: 78px 84px 56px;
+    font-size: 25px;
+    line-height: 1.5;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
   }
-  h1 { font-size: 46px; color: var(--ink); margin: 0 0 24px; letter-spacing: -0.5px; }
-  h2 { font-size: 30px; color: var(--accent); margin: 0 0 8px; font-weight: 600; }
-  strong { color: var(--ink); }
-  code { background: #f3f4f6; color: var(--ink); padding: 1px 6px; border-radius: 4px; font-size: 0.9em; }
-  pre { background: #0f172a; border-radius: 8px; font-size: 20px; }
-  pre code { background: transparent; color: #e2e8f0; }
-  table { font-size: 22px; border-collapse: collapse; margin-top: 12px; }
-  th { background: var(--accent-soft); color: var(--ink); }
-  th, td { border: 1px solid var(--line); padding: 6px 14px; }
-  footer { color: var(--muted); font-size: 16px; }
-  section::after { color: var(--muted); font-size: 16px; }
+  h1 {
+    font-family: "Source Serif 4", Georgia, serif;
+    font-weight: 600;
+    font-size: 44px;
+    line-height: 1.15;
+    color: var(--ink);
+    margin: 0 0 26px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h2 { font-family: "Source Serif 4", Georgia, serif; font-size: 30px; color: var(--accent); margin: 0 0 8px; font-weight: 600; }
+  strong { color: var(--ink); font-weight: 600; }
+  ul { padding-left: 0; list-style: none; }
+  ul > li { position: relative; padding-left: 26px; margin: 6px 0; }
+  ul > li::before { content: "—"; position: absolute; left: 0; color: var(--accent); }
+  ol { padding-left: 30px; }
+  ol > li::marker { color: var(--accent); font-family: "Source Serif 4", Georgia, serif; font-weight: 600; }
+  code { font-family: "IBM Plex Mono", Menlo, monospace; background: var(--code-bg); color: var(--ink); padding: 1px 6px; border-radius: 2px; font-size: 0.86em; }
+  pre { background: var(--code-bg); border: none; border-left: 3px solid var(--accent); border-radius: 0; font-size: 19px; padding: 14px 18px; }
+  pre code { background: transparent; color: var(--ink); padding: 0; }
+  table { font-size: 21px; border-collapse: collapse; margin-top: 14px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+  table tr, table th, table td { background: transparent !important; border: none !important; }
+  table th { color: var(--ink); font-weight: 600; border-bottom: 1px solid var(--ink) !important; }
+  table th, table td { padding: 7px 22px 7px 0; text-align: left; }
+  table td { border-bottom: 1px solid var(--rule) !important; }
+  table tr:last-child td { border-bottom: none !important; }
+  header {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    top: 34px;
+    left: 84px;
+  }
+  footer { color: var(--muted); font-size: 14px; letter-spacing: 0.04em; left: 84px; bottom: 22px; }
+  section::after { color: var(--muted); font-size: 14px; font-family: "IBM Plex Mono", monospace; right: 84px; bottom: 22px; }
   .todo { color: var(--todo); font-weight: 600; }
-  .speaker { position: absolute; top: 28px; right: 72px; font-size: 16px; color: var(--muted); }
-  .key { border-left: 6px solid var(--accent); background: var(--accent-soft); padding: 12px 20px; margin-top: 20px; border-radius: 0 6px 6px 0; }
-  .pipeline { display: flex; gap: 8px; align-items: center; margin: 28px 0; }
-  .pipeline div { border: 2px solid var(--accent); border-radius: 8px; padding: 8px 12px; font-size: 19px; background: #fff; text-align: center; }
+  .key {
+    margin-top: 22px;
+    padding: 2px 0 2px 22px;
+    border-left: 3px solid var(--accent);
+    font-family: "Source Serif 4", Georgia, serif;
+    font-style: italic;
+    font-size: 27px;
+    line-height: 1.4;
+  }
+  .pipeline { display: flex; gap: 10px; align-items: center; margin: 30px 0; }
+  .pipeline div { border: 1px solid var(--ink); border-radius: 0; padding: 8px 12px; font-size: 18px; background: transparent; text-align: center; }
+  .pipeline small { color: var(--muted); }
   .pipeline span { color: var(--accent); font-size: 22px; }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-  .note { font-size: 18px; color: var(--muted); margin-top: 10px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: start; }
+  .note { font-size: 17px; color: var(--muted); margin-top: 10px; font-family: "Source Serif 4", Georgia, serif; font-style: italic; }
+  .fig img, .wide img { background: #fff; border: 1px solid var(--rule); padding: 6px; }
   .fig img { width: 100%; }
   .wide { text-align: center; }
-  .wide img { max-height: 340px; }
-  .ph.short { min-height: 160px; }
-  .ph { border: 2px dashed var(--line); border-radius: 8px; color: var(--muted); display: flex; align-items: center; justify-content: center; text-align: center; min-height: 260px; font-size: 20px; padding: 16px; }
-  section.lead { background: var(--ink); color: #fff; justify-content: center; }
-  section.lead h1 { color: #fff; font-size: 56px; }
-  section.lead p { color: #c9d1e0; }
-  section.lead footer, section.lead::after { color: #8b95a8; }
+  .wide img { max-height: 330px; }
+  section.lead { justify-content: center !important; }
+  section.lead h1 { font-size: 60px; border-bottom: 2px solid var(--accent); display: table; padding-bottom: 18px; }
+  section.lead p { color: var(--muted); font-size: 26px; }
+  section.lead pre { font-size: 26px; display: inline-block; }
 ---
 
 <!-- _class: lead -->
@@ -65,6 +108,8 @@ Algorithmie Comparative
 <!-- Partie 1 : presentation/01_probleme.md -->
 
 ---
+
+<!-- header: "01 · Problème" -->
 
 # Le problème et sa modélisation
 
@@ -84,6 +129,8 @@ Algorithmie Comparative
 - TSP et CVRP sont NP-difficiles : heuristiques + écart à l'optimum
 
 ---
+
+<!-- header: "02 · Données" -->
 
 # D'OpenStreetMap au CSV
 
@@ -117,6 +164,8 @@ Algorithmie Comparative
 | 4000 m | 5 344 | 8 128 |
 
 ---
+
+<!-- header: "03 · Dijkstra" -->
 
 # Dijkstra
 
@@ -163,6 +212,8 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 
 ---
 
+<!-- header: "04 · A*" -->
+
 # A\* : Dijkstra avec une boussole
 
 - `f(n) = g(n) + h(n)` : distance parcourue `g` + vol d'oiseau `h` (Haversine) jusqu'à la cible
@@ -187,6 +238,8 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 <div class="note">Le gain grandit avec la carte : 37 % des nœuds à 500 m, 34 % à 1 000 m, 25 % à 2 000 m. À 500 m, A* est même plus lent (2,7 contre 1,9 µs) : calculer h coûte plus que les nœuds évités.</div>
 
 ---
+
+<!-- header: "05 · TSP" -->
 
 # De la matrice à la tournée
 
@@ -219,6 +272,8 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 - Sur Lyon, 10 tirages de 15 points : NN à 10,9 % de l'optimum en moyenne, 2-opt à 0,7 %, et optimal dans 5 cas sur 10
 
 ---
+
+<!-- header: "06 · CVRP" -->
 
 # CVRP : Clarke & Wright (1964)
 
@@ -255,6 +310,8 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 
 <!-- _class: lead -->
 
+<!-- header: "07 · Démo" -->
+
 # Démo
 
 ```sh
@@ -269,6 +326,8 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 <!-- Partie 7 : presentation/07_demo.md. Plan B : vidéo. -->
 
 ---
+
+<!-- header: "08 · Bilan" -->
 
 # Bilan : le compromis qualité / temps
 
@@ -301,11 +360,15 @@ for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
 <!-- _class: lead -->
 <!-- _paginate: false -->
 
+<!-- header: "" -->
+
 # Merci
 
 Questions ?
 
 ---
+
+<!-- header: "Annexe" -->
 
 # Annexe : tournée sur Lyon (12 clients)
 
