@@ -120,21 +120,35 @@ Algorithmie Comparative
 
 # Dijkstra
 
-- Extraire le nœud non traité le plus proche, le figer, relâcher ses arêtes
-- **Invariant** : un nœud extrait a sa distance définitive, car les poids sont ≥ 0
-- Chemin reconstruit avec `prev[]`, de la cible vers la source
+- À chaque étape : figer le nœud non traité le plus proche, puis relâcher ses arêtes
+- **Invariant** : un nœud figé a sa distance définitive, car les poids sont ≥ 0
+
+<div class="wide"><img src="img/dijkstra_pas_a_pas.png" alt="Dijkstra pas à pas sur le graphe jouet"></div>
+<div class="note">Graphe jouet du CLRS, depuis s : ce sont les distances attendues par nos tests (data/toy/toy1.expected)</div>
+
+---
+
+# Le cœur du code
 
 ```c
-for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
-  double candidate = dist[u] + e->weight;
-  if (candidate < dist[e->to]) {
-    dist[e->to] = candidate;
-    prev[e->to] = u;
+heap_push(heap, 0.0, source);              // dist[source] = 0
+while (heap_pop(heap, &item)) {            // le plus proche non figé
+  int u = item.node;
+  if (closed[u]) continue;                 // vieille copie : on l'ignore
+  closed[u] = 1;                           // u est figé
+  if (u == target) break;                  // arrêt à la cible
+  for (Edge *e = g->adjacency[u]; e != NULL; e = e->next) {
+    double d = dist[u] + e->weight;
+    if (d < dist[e->to]) {                 // relâchement
+      dist[e->to] = d;
+      prev[e->to] = u;                     // pour remonter le chemin
+      heap_push(heap, d, e->to);           // on réinsère (lazy deletion)
+    }
   }
 }
 ```
 
-<div class="note">Extrait simplifié de src/dijkstra.c</div>
+<div class="note">Extrait simplifié de dijkstra_run (src/dijkstra.c) : noms raccourcis, une seule cible</div>
 
 <!-- Partie 3 : presentation/03_dijkstra.md -->
 
