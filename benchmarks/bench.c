@@ -3,7 +3,8 @@
  * Chaque temps est la médiane de REPEATS mesures, avec CLOCK_MONOTONIC.
  * Tous les tirages passent par src/rng avec la graine SEED, donc relancer
  * le programme donne les mêmes distances et les mêmes longueurs.
- * Les résultats sont écrits en CSV dans benchmarks/results/. */
+ * Les résultats sont écrits en CSV dans benchmarks/results/ ; les noms de
+ * colonnes restent en ASCII (ce sont des identifiants, lus par plot.py). */
 #define _POSIX_C_SOURCE 199309L
 
 #include "astar.h"
@@ -124,7 +125,7 @@ static DijkstraResult *run_algo(int algo, const Graph *graph, int s, int t) {
 
 static void bench_shortest_path(void) {
   FILE *csv = open_csv("b1_plus_court_chemin.csv",
-                       "R,nœuds,aretes,algo,temps_ms_par_requete,"
+                       "R,noeuds,aretes,algo,temps_ms_par_requete,"
                        "settled_moyen");
   for (int g = 0; g < RADIUS_COUNT; g++) {
     Graph *graph = load_lyon(RADII[g]);
@@ -360,8 +361,8 @@ static void cvrp_rows(FILE *csv, const char *instance,
 }
 
 static void bench_cvrp(void) {
-  FILE *csv = open_csv("b4_cvrp.csv", "instance,clients,capacité,methode,"
-                                      "distance,véhicules,ecart_pct,temps_us");
+  FILE *csv = open_csv("b4_cvrp.csv", "instance,clients,capacite,methode,"
+                                      "distance,vehicules,ecart_pct,temps_us");
 
   CvrpInstance *instance = cvrplib_load("data/cvrplib/A-n32-k5.vrp");
   if (instance == NULL)
