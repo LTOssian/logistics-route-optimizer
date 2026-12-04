@@ -65,3 +65,4 @@ Revenir aux diapos. Si la démo plante : ne pas chercher à corriger, dire « on
 - [ ] `./demo.sh` testé sur le poste de démo (`DEMO_PAUSE=0 ./demo.sh` en une fois).
 - [ ] Vidéo du plan B testée.
 - [ ] Pas besoin d'internet pendant la démo : l'image Docker est déjà construite.
+- [ ] Ne jamais supprimer `build/` depuis le Mac (Finder ou `rm`) : avec Docker sur Mac, le conteneur garde une vue périmée du dossier et `demo.sh` ne trouve plus `build/lro`. Pour nettoyer : `docker compose run --rm dev make clean`. Si ça arrive quand même, relancer Docker (OrbStack) puis `./demo.sh` (constaté à la répétition générale du 04/12).
